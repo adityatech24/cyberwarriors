@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Settings – EvidenceShield AI{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+  <!-- ── Page Header ──────────────────────────────────────────────────────── -->
+  <div class="col-12">
+    <div class="d-flex align-items-center gap-3 mb-1">
+      <i class="bi bi-gear-fill text-cyan fs-3"></i>
+      <div>
+        <h4 class="mb-0 fw-semibold">Application Settings</h4>
+        <small class="text-muted">Manage analysis history, reports, and platform preferences.</small>
+      </div>
+    </div>
+    <hr class="border-secondary"/>
+  </div>
+
+  <!-- ── Data Management ──────────────────────────────────────────────────── -->
+  <div class="col-12 col-lg-7">
+    <div class="card forensic-card">
+      <div class="card-header">
+        <i class="bi bi-database-x me-2 text-cyan"></i>Data Management
+      </div>
+      <div class="card-body">
+
+        <!-- Clear History & Reports -->
+        <div class="d-flex align-items-start justify-content-between gap-3 py-3 border-bottom border-secondary">
+          <div>
+            <p class="fw-semibold mb-1">
+              <i class="bi bi-trash3 me-2 text-danger"></i>Clear Analysis History &amp; Reports
+            </p>
+            <p class="text-muted mb-0" style="font-size:0.85rem;">
+              Permanently deletes all <strong class="text-light">analysis records</strong>,
+              <strong class="text-light">individual findings</strong>, and
+              <strong class="text-light">generated PDF reports</strong> (both database rows and
+              files on disk).<br/>
+              <span class="text-warning">
+                <i class="bi bi-shield-exclamation me-1"></i>
+                Uploaded evidence files, integrity verification data, and
+                evidence metadata are <em>not</em> affected.
+              </span>
+            </p>
+          </div>
+          <div class="flex-shrink-0">
+            <button class="btn btn-danger btn-sm"
+                    data-bs-toggle="modal"
+                    data-bs-target="#clearHistoryModal">
+              <i class="bi bi-trash3-fill me-1"></i>Clear History &amp; Reports
+            </button>
+          </div>
+        </div>
+
+        <!-- Informational rows -->
+        <div class="py-3 border-bottom border-secondary">
+          <p class="fw-semibold mb-1">
+            <i class="bi bi-folder2-open me-2 text-cyan"></i>Evidence Storage
+          </p>
+          <p class="text-muted mb-0" style="font-size:0.85rem;">
+            Original uploaded evidence files are stored in <code>storage/</code> and are
+            never deleted by this settings page. Use your operating system file manager to
+            manage evidence files if needed.
+          </p>
+        </div>
+
+        <div class="pt-3">
+          <p class="fw-semibold mb-1">
+            <i class="bi bi-info-circle me-2 text-cyan"></i>Database
+          </p>
+          <p class="text-muted mb-0" style="font-size:0.85rem;">
+            All records are stored in the SQLite database at
+            <code>instance/evidenceshield.db</code>. Back this file up before
+            performing any destructive operations.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── About ────────────────────────────────────────────────────────────── -->
+  <div class="col-12 col-lg-5">
+    <div class="card forensic-card h-100">
+      <div class="card-header">
+        <i class="bi bi-shield-check me-2 text-cyan"></i>About EvidenceShield AI
+      </div>
+      <div class="card-body d-flex flex-column gap-2">
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">Platform</span>
+          <span class="fw-semibold">EvidenceShield AI</span>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">Event</span>
+          <span class="fw-semibold">Cyber Hackathon 2026</span>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">Problem Statement</span>
+          <span class="fw-semibold">PS-05</span>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">Backend</span>
+          <span class="fw-semibold">Python · Flask · SQLite</span>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">Frontend</span>
+          <span class="fw-semibold">Bootstrap 5 · Chart.js</span>
+        </div>
+        <hr class="border-secondary my-1"/>
+        <p class="text-muted mb-0" style="font-size:0.8rem;">
+          <i class="bi bi-info-circle me-1"></i>
+          Automated forensic analysis provides technical indicators, not a
+          definitive legal conclusion. Findings require appropriate verification
+          by a qualified examiner.
+        </p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Confirmation Modal ────────────────────────────────────────────────── -->
+<div class="modal fade" id="clearHistoryModal" tabindex="-1"
+     aria-labelledby="clearHistoryModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="background:var(--bg-card);border:1px solid var(--border-color);">
+
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title text-danger" id="clearHistoryModalLabel">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>Confirm: Clear History &amp; Reports
+        </h5>
+        <button type="button" class="btn-close btn-close-white"
+                data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body">
+        <p class="mb-2">
+          This action will <strong class="text-danger">permanently delete</strong>:
+        </p>
+        <ul class="text-light mb-3" style="font-size:0.9rem;">
+          <li>All <strong>analysis records</strong> and their forensic findings</li>
+          <li>All <strong>generated PDF reports</strong> (database rows and files on disk)</li>
+        </ul>
+        <div class="alert alert-warning py-2 mb-0" style="font-size:0.85rem;">
+          <i class="bi bi-shield-check me-1"></i>
+          <strong>Preserved:</strong> uploaded evidence files, evidence metadata,
+          integrity verification data, and comparison data will <em>not</em> be deleted.
+        </div>
+      </div>
+
+      <div class="modal-footer border-secondary">
+        <button type="button" class="btn btn-secondary btn-sm"
+                data-bs-dismiss="modal">
+          <i class="bi bi-x-circle me-1"></i>Cancel
+        </button>
+        <form method="POST" action="{{ url_for('settings.clear_history') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <button type="submit" class="btn btn-danger btn-sm">
+            <i class="bi bi-trash3-fill me-1"></i>Yes, Clear History &amp; Reports
+          </button>
+        </form>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

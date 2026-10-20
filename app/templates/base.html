@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}EvidenceShield AI{% endblock %}</title>
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <!-- Custom CSS -->
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet"/>
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+<!-- ── Sidebar ─────────────────────────────────────────────────────────── -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <i class="bi bi-shield-check text-cyan me-2"></i>
+    <span class="brand-text">EvidenceShield<span class="text-cyan">AI</span></span>
+  </div>
+  <hr class="sidebar-divider"/>
+
+  <nav class="sidebar-nav">
+    <a href="{{ url_for('dashboard.index') }}"
+       class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+      <i class="bi bi-grid-1x2-fill"></i> Dashboard
+    </a>
+    <a href="{{ url_for('upload.upload_page') }}"
+       class="nav-link {% if request.blueprint == 'upload' %}active{% endif %}">
+      <i class="bi bi-cloud-upload-fill"></i> Upload Evidence
+    </a>
+    <div class="sidebar-section-label">Analysis</div>
+    <a href="{{ url_for('history.index') }}"
+       class="nav-link {% if request.blueprint == 'history' %}active{% endif %}">
+      <i class="bi bi-clock-history"></i> Analysis History
+    </a>
+    <a href="{{ url_for('integrity.index') }}"
+       class="nav-link {% if request.blueprint == 'integrity' %}active{% endif %}">
+      <i class="bi bi-fingerprint"></i> Integrity Verify
+    </a>
+    <a href="{{ url_for('comparison.index') }}"
+       class="nav-link {% if request.blueprint == 'comparison' %}active{% endif %}">
+      <i class="bi bi-intersect"></i> Compare Evidence
+    </a>
+    <div class="sidebar-section-label">Reports</div>
+    <a href="{{ url_for('reports.list_reports') }}"
+       class="nav-link {% if request.blueprint == 'reports' %}active{% endif %}">
+      <i class="bi bi-file-earmark-pdf-fill"></i> Forensic Reports
+    </a>
+    <div class="sidebar-section-label">System</div>
+    <a href="{{ url_for('settings.index') }}"
+       class="nav-link {% if request.blueprint == 'settings' %}active{% endif %}">
+      <i class="bi bi-gear-fill"></i> Settings
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <small class="text-muted">Cyber Hackathon 2026</small>
+  </div>
+</div>
+
+<!-- ── Main Content ─────────────────────────────────────────────────────── -->
+<div class="main-content" id="main-content">
+
+  <!-- Top Bar -->
+  <nav class="topbar d-flex align-items-center justify-content-between px-4">
+    <div class="d-flex align-items-center gap-3">
+      <button class="btn btn-link text-light p-0 sidebar-toggle" id="sidebarToggle">
+        <i class="bi bi-list fs-4"></i>
+      </button>
+      <span class="topbar-title">{% block page_title %}Dashboard{% endblock %}</span>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <span class="badge bg-cyan text-dark fw-semibold">
+        <i class="bi bi-shield-fill-check me-1"></i>Platform Active
+      </span>
+      <a href="{{ url_for('upload.upload_page') }}" class="btn btn-sm btn-outline-cyan">
+        <i class="bi bi-plus-circle me-1"></i>New Analysis
+      </a>
+    </div>
+  </nav>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="px-4 pt-3">
+        {% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ msg }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Page Content -->
+  <div class="page-content px-4 pb-4">
+    {% block content %}{% endblock %}
+  </div>
+
+  <!-- Disclaimer -->
+  <div class="disclaimer-bar text-center px-4 py-2">
+    <small class="text-muted">
+      <i class="bi bi-info-circle me-1"></i>
+      Automated forensic analysis provides technical indicators, not a definitive legal conclusion.
+      Findings require appropriate verification by a qualified examiner.
+    </small>
+  </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<!-- Custom JS -->
+<script src="{{ url_for('static', filename='js/analysis.js') }}"></script>
+<script>
+  document.getElementById('sidebarToggle').addEventListener('click', function() {
+    document.getElementById('sidebar').classList.toggle('collapsed');
+    document.getElementById('main-content').classList.toggle('expanded');
+  });
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

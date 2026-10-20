@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Compare Evidence – EvidenceShield AI{% endblock %}
+{% block page_title %}Compare Evidence{% endblock %}
+
+{% block content %}
+<div class="row g-3 mt-1">
+  <!-- Image Comparison -->
+  <div class="col-lg-6">
+    <div class="card forensic-card">
+      <div class="card-header"><i class="bi bi-images text-cyan me-2"></i>Compare Images</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('comparison.compare_images') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <div class="mb-3">
+            <label class="form-label">Image A</label>
+            <select name="image_a" class="form-select form-select-dark form-select-sm">
+              <option value="">— Select image —</option>
+              {% for img in images %}
+              <option value="{{ img.id }}" {% if ev_a and ev_a.id == img.id %}selected{% endif %}>
+                {{ img.original_filename }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Image B</label>
+            <select name="image_b" class="form-select form-select-dark form-select-sm">
+              <option value="">— Select image —</option>
+              {% for img in images %}
+              <option value="{{ img.id }}" {% if ev_b and ev_b.id == img.id %}selected{% endif %}>
+                {{ img.original_filename }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-cyan w-100">
+            <i class="bi bi-intersect me-2"></i>Compare Images
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Comparison -->
+  <div class="col-lg-6">
+    <div class="card forensic-card">
+      <div class="card-header"><i class="bi bi-camera-video text-cyan me-2"></i>Compare Videos</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('comparison.compare_videos') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <div class="mb-3">
+            <label class="form-label">Video A</label>
+            <select name="video_a" class="form-select form-select-dark form-select-sm">
+              <option value="">— Select video —</option>
+              {% for vid in videos %}
+              <option value="{{ vid.id }}">{{ vid.original_filename }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Video B</label>
+            <select name="video_b" class="form-select form-select-dark form-select-sm">
+              <option value="">— Select video —</option>
+              {% for vid in videos %}
+              <option value="{{ vid.id }}">{{ vid.original_filename }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-outline-cyan w-100">
+            <i class="bi bi-intersect me-2"></i>Compare Videos
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Image Comparison Results ─────────────────────────────────────────── -->
+{% if ev_a and ev_b and compare_type != 'video' %}
+<div class="card forensic-card mt-3">
+  <div class="card-header"><i class="bi bi-layout-split text-cyan me-2"></i>Image Comparison Results</div>
+  <div class="card-body">
+    <!-- Hash comparison -->
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <div class="p-3 rounded bg-dark-card">
+          <small class="text-muted">File A</small>
+          <div class="fw-semibold text-light">{{ ev_a.original_filename }}</div>
+          <code class="small text-muted">{{ sha_a[:20] if sha_a else 'N/A' }}…</code>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="p-3 rounded bg-dark-card">
+          <small class="text-muted">File B</small>
+          <div class="fw-semibold text-light">{{ ev_b.original_filename }}</div>
+          <code class="small text-muted">{{ sha_b[:20] if sha_b else 'N/A' }}…</code>
+        </div>
+      </div>
+    </div>
+
+    <table class="table table-dark table-sm forensic-table">
+      <tr>
+        <td class="text-muted">SHA-256 Match</td>
+        <td>
+          {% if sha_match %}<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>IDENTICAL</span>
+          {% else %}<span class="badge bg-warning text-dark"><i class="bi bi-x-circle me-1"></i>DIFFERENT</span>{% endif %}
+        </td>
+      </tr>
+      {% if phash_a %}<tr><td class="text-muted">Perceptual Hash A</td><td><code class="small">{{ phash_a }}</code></td></tr>{% endif %}
+      {% if phash_b %}<tr><td class="text-muted">Perceptual Hash B</td><td><code class="small">{{ phash_b }}</code></td></tr>{% endif %}
+      {% if phash_similarity is not none %}
+      <tr>
+        <td class="text-muted">Perceptual Similarity</td>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="progress flex-grow-1" style="height:8px">
+              <div class="progress-bar bg-cyan" style="width:{{ phash_similarity|round|int }}%"></div>
+            </div>
+            <span class="text-light">{{ phash_similarity|round(1) }}%</span>
+          </div>
+        </td>
+      </tr>
+      {% endif %}
+    </table>
+
+    <!-- Side-by-side preview -->
+    <div class="row g-2 mt-2">
+      <div class="col-6 text-center">
+        <p class="small text-muted mb-1">Image A</p>
+        <img src="{{ url_for('image_forensics.preview_image', file_id=ev_a.id) }}"
+             class="img-fluid rounded" style="max-height:250px" alt="Image A"/>
+      </div>
+      <div class="col-6 text-center">
+        <p class="small text-muted mb-1">Image B</p>
+        <img src="{{ url_for('image_forensics.preview_image', file_id=ev_b.id) }}"
+             class="img-fluid rounded" style="max-height:250px" alt="Image B"/>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Video Comparison Results ──────────────────────────────────────────── -->
+{% if ev_a and ev_b and compare_type == 'video' %}
+<div class="card forensic-card mt-3">
+  <div class="card-header"><i class="bi bi-layout-split text-cyan me-2"></i>Video Comparison Results</div>
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="p-3 rounded bg-dark-card">
+          <small class="text-muted d-block mb-1">Video A: {{ ev_a.original_filename }}</small>
+          {% if meta_a %}
+            {% for k, v in meta_a.items() %}{% if v is not none and k not in ('tags',) %}
+            <div class="d-flex justify-content-between border-bottom border-secondary py-1">
+              <small class="text-muted">{{ k }}</small>
+              <small class="text-light">{{ v }}</small>
+            </div>
+            {% endif %}{% endfor %}
+          {% else %}<small class="text-muted">No metadata available.</small>{% endif %}
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="p-3 rounded bg-dark-card">
+          <small class="text-muted d-block mb-1">Video B: {{ ev_b.original_filename }}</small>
+          {% if meta_b %}
+            {% for k, v in meta_b.items() %}{% if v is not none and k not in ('tags',) %}
+            <div class="d-flex justify-content-between border-bottom border-secondary py-1">
+              <small class="text-muted">{{ k }}</small>
+              <small class="text-light">{{ v }}</small>
+            </div>
+            {% endif %}{% endfor %}
+          {% else %}<small class="text-muted">No metadata available.</small>{% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="mt-3">
+      <table class="table table-dark table-sm forensic-table">
+        <tr><td class="text-muted">SHA-256 Match</td>
+          <td>{% if sha_match is not none %}
+            {% if sha_match %}<span class="badge bg-success">IDENTICAL</span>
+            {% else %}<span class="badge bg-warning text-dark">DIFFERENT</span>{% endif %}
+          {% else %}<span class="badge bg-secondary">N/A</span>{% endif %}
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if not images and not videos %}
+<div class="empty-state mt-5 text-center">
+  <i class="bi bi-images fs-1"></i>
+  <p class="mt-3">No evidence files available for comparison. Upload files first.</p>
+  <a href="{{ url_for('upload.upload_page') }}" class="btn btn-outline-cyan mt-2">Upload Evidence</a>
+</div>
+{% endif %}
+{% endblock %}

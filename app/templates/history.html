@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+{% block title %}Analysis History – EvidenceShield AI{% endblock %}
+{% block page_title %}Analysis History{% endblock %}
+
+{% block content %}
+<!-- Filter Bar -->
+<div class="card forensic-card mt-3 mb-3">
+  <div class="card-body py-2">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <input type="text" name="q" class="form-control form-control-dark form-control-sm"
+               placeholder="Search by filename…" value="{{ q }}"/>
+      </div>
+      <div class="col-md-2">
+        <select name="media" class="form-select form-select-dark form-select-sm">
+          <option value="">All Types</option>
+          <option value="image" {% if media_filter=='image' %}selected{% endif %}>Image</option>
+          <option value="audio" {% if media_filter=='audio' %}selected{% endif %}>Audio</option>
+          <option value="video" {% if media_filter=='video' %}selected{% endif %}>Video</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="severity" class="form-select form-select-dark form-select-sm">
+          <option value="">All Severities</option>
+          <option value="high" {% if severity_filter=='high' %}selected{% endif %}>High</option>
+          <option value="medium" {% if severity_filter=='medium' %}selected{% endif %}>Medium</option>
+          <option value="low" {% if severity_filter=='low' %}selected{% endif %}>Low</option>
+          <option value="informational" {% if severity_filter=='informational' %}selected{% endif %}>Informational</option>
+          <option value="none" {% if severity_filter=='none' %}selected{% endif %}>None</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="status" class="form-select form-select-dark form-select-sm">
+          <option value="">All Statuses</option>
+          <option value="complete" {% if status_filter=='complete' %}selected{% endif %}>Complete</option>
+          <option value="error" {% if status_filter=='error' %}selected{% endif %}>Error</option>
+          <option value="pending" {% if status_filter=='pending' %}selected{% endif %}>Pending</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-sm btn-cyan flex-grow-1">
+          <i class="bi bi-search me-1"></i>Filter
+        </button>
+        <a href="{{ url_for('history.index') }}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-x-lg"></i>
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Results Table -->
+<div class="card forensic-card">
+  <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span><i class="bi bi-clock-history text-cyan me-2"></i>Evidence Records ({{ results|length }})</span>
+    {% if results %}
+    <button id="deleteSelectedBtn" class="btn btn-sm btn-outline-danger d-none"
+            onclick="openBulkDeleteModal()">
+      <i class="bi bi-trash me-1"></i>Delete Selected (<span id="selectedCount">0</span>)
+    </button>
+    {% endif %}
+  </div>
+  <div class="card-body p-0">
+    {% if results %}
+    <!-- Bulk delete form (hidden, submitted by JS) -->
+    <form id="bulkDeleteForm" action="{{ url_for('history.delete_selected') }}" method="POST" style="display:none">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div id="bulkIds"></div>
+      <input type="hidden" name="delete_files" id="bulkDeleteFiles" value="0">
+    </form>
+
+    <div class="table-responsive">
+      <table class="table table-dark table-hover mb-0 forensic-table">
+        <thead>
+          <tr>
+            <th style="width:36px">
+              <input type="checkbox" class="form-check-input" id="selectAll" title="Select All">
+            </th>
+            <th>Filename</th>
+            <th>Type</th>
+            <th>Size</th>
+            <th>Status</th>
+            <th>Severity</th>
+            <th>Integrity</th>
+            <th>Analyzed</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ev, record in results %}
+          <tr>
+            <td>
+              <input type="checkbox" class="form-check-input row-check"
+                     value="{{ ev.id }}"
+                     data-name="{{ ev.original_filename|e }}">
+            </td>
+            <td class="text-truncate" style="max-width:200px" title="{{ ev.original_filename }}">
+              {{ ev.original_filename }}
+            </td>
+            <td><span class="badge media-badge-{{ ev.media_type }}">{{ ev.media_type|capitalize }}</span></td>
+            <td><small>{{ (ev.file_size/1024)|round(1) }} KB</small></td>
+            <td>
+              {% if record %}
+                {% if record.status == 'complete' %}<span class="badge bg-success">Complete</span>
+                {% elif record.status == 'error' %}<span class="badge bg-danger">Error</span>
+                {% elif record.status == 'processing' %}<span class="badge bg-warning text-dark">Processing</span>
+                {% else %}<span class="badge bg-secondary">{{ record.status }}</span>{% endif %}
+              {% else %}<span class="badge bg-secondary">No Analysis</span>{% endif %}
+            </td>
+            <td>
+              {% if record and record.overall_severity %}
+                <span class="badge sev-{{ record.overall_severity }}">{{ record.overall_severity|upper }}</span>
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {% if ev.hash_match == 'MATCH' %}<span class="badge bg-success">MATCH</span>
+              {% elif ev.hash_match == 'MISMATCH' %}<span class="badge bg-danger">MISMATCH</span>
+              {% else %}<span class="badge bg-secondary">N/V</span>{% endif %}
+            </td>
+            <td>
+              <small class="date-muted">
+                {% if record and record.analyzed_at %}{{ record.analyzed_at.strftime('%Y-%m-%d %H:%M') }}
+                {% elif ev.uploaded_at %}{{ ev.uploaded_at.strftime('%Y-%m-%d %H:%M') }}
+                {% else %}—{% endif %}
+              </small>
+            </td>
+            <td>
+              <div class="d-flex gap-1">
+                {% if ev.media_type == 'image' %}
+                  <a href="{{ url_for('image_forensics.analyze', file_id=ev.id) }}" class="btn btn-xs btn-outline-cyan">View</a>
+                {% elif ev.media_type == 'audio' %}
+                  <a href="{{ url_for('audio_forensics.analyze', file_id=ev.id) }}" class="btn btn-xs btn-outline-cyan">View</a>
+                {% elif ev.media_type == 'video' %}
+                  <a href="{{ url_for('video_forensics.analyze', file_id=ev.id) }}" class="btn btn-xs btn-outline-cyan">View</a>
+                {% endif %}
+                {% if record and record.status == 'complete' %}
+                  {% set rpt = ev.reports|first if ev.reports else None %}
+                  {% if rpt %}
+                    <a href="{{ url_for('reports.download', report_id=rpt.id) }}" class="btn btn-xs btn-outline-secondary">
+                      <i class="bi bi-download"></i>
+                    </a>
+                  {% endif %}
+                {% endif %}
+                <button class="btn btn-xs btn-outline-danger"
+                        onclick="openDeleteModal('{{ ev.id }}', '{{ ev.original_filename|replace("'", "\\'") }}', 'evidence', '{{ url_for("history.delete_evidence", evidence_id=ev.id) }}', '{{ url_for("history.index") }}')">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="empty-state p-5 text-center">
+        <i class="bi bi-inbox fs-1"></i>
+        <p class="mt-3">
+          {% if q or media_filter or severity_filter or status_filter %}
+            No records match the current filters.
+          {% else %}
+            No evidence files have been analyzed yet.
+          {% endif %}
+        </p>
+        <a href="{{ url_for('upload.upload_page') }}" class="btn btn-outline-cyan mt-2">
+          <i class="bi bi-upload me-2"></i>Upload First File
+        </a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal (single item) -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="background:#161b2e;border:1px solid #1e2a45;">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Confirm Delete</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-light">
+        <p>Are you sure you want to delete <strong id="deleteItemName" class="text-cyan"></strong>?</p>
+        <p class="text-muted small">This action cannot be undone.</p>
+        <div id="deleteFileCheck" class="form-check mt-2 d-none">
+          <input class="form-check-input" type="checkbox" id="deleteOriginalFile">
+          <label class="form-check-label text-muted small" for="deleteOriginalFile">
+            Also delete original uploaded file from storage
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer border-secondary">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <form id="deleteForm" method="POST" style="display:inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" id="deleteNext" value="">
+          <input type="hidden" name="delete_file" id="deleteFileHidden" value="0">
+          <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Delete Confirmation Modal -->
+<div class="modal fade" id="bulkDeleteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="background:#161b2e;border:1px solid #1e2a45;">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Delete Selected Items</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-light">
+        <p>Delete <strong id="bulkCount" class="text-cyan"></strong> selected item(s)?</p>
+        <p class="text-muted small">Analysis records, findings, and reports will be removed. This action cannot be undone.</p>
+        <div class="form-check mt-2">
+          <input class="form-check-input" type="checkbox" id="bulkDeleteFilesCheck">
+          <label class="form-check-label text-muted small" for="bulkDeleteFilesCheck">
+            Also delete original uploaded files from storage
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer border-secondary">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger" onclick="submitBulkDelete()">
+          <i class="bi bi-trash me-1"></i>Delete All Selected
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Single-item delete modal ──────────────────────────────────────────────
+function openDeleteModal(id, name, type, actionUrl, nextUrl) {
+  document.getElementById('deleteItemName').textContent = name;
+  document.getElementById('deleteForm').action = actionUrl;
+  document.getElementById('deleteNext').value = nextUrl || '';
+  const fileCheck = document.getElementById('deleteFileCheck');
+  const fileHidden = document.getElementById('deleteFileHidden');
+  if (type === 'evidence') {
+    fileCheck.classList.remove('d-none');
+    document.getElementById('deleteOriginalFile').onchange = function() {
+      fileHidden.value = this.checked ? '1' : '0';
+    };
+    document.getElementById('deleteOriginalFile').checked = false;
+    fileHidden.value = '0';
+  } else {
+    fileCheck.classList.add('d-none');
+  }
+  new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+
+// ── Checkbox / bulk delete logic ─────────────────────────────────────────
+const selectAll = document.getElementById('selectAll');
+const deleteSelectedBtn = document.getElementById('deleteSelectedBtn');
+const selectedCount = document.getElementById('selectedCount');
+
+function updateBulkButton() {
+  const checked = document.querySelectorAll('.row-check:checked');
+  if (deleteSelectedBtn) {
+    if (checked.length > 0) {
+      deleteSelectedBtn.classList.remove('d-none');
+      selectedCount.textContent = checked.length;
+    } else {
+      deleteSelectedBtn.classList.add('d-none');
+    }
+  }
+}
+
+if (selectAll) {
+  selectAll.addEventListener('change', function() {
+    document.querySelectorAll('.row-check').forEach(cb => { cb.checked = this.checked; });
+    updateBulkButton();
+  });
+}
+
+document.querySelectorAll('.row-check').forEach(cb => {
+  cb.addEventListener('change', function() {
+    if (!this.checked && selectAll) selectAll.checked = false;
+    updateBulkButton();
+  });
+});
+
+function openBulkDeleteModal() {
+  const checked = document.querySelectorAll('.row-check:checked');
+  document.getElementById('bulkCount').textContent = checked.length;
+  document.getElementById('bulkDeleteFilesCheck').checked = false;
+  new bootstrap.Modal(document.getElementById('bulkDeleteModal')).show();
+}
+
+function submitBulkDelete() {
+  const checked = document.querySelectorAll('.row-check:checked');
+  const container = document.getElementById('bulkIds');
+  container.innerHTML = '';
+  checked.forEach(cb => {
+    const inp = document.createElement('input');
+    inp.type = 'hidden';
+    inp.name = 'ids[]';
+    inp.value = cb.value;
+    container.appendChild(inp);
+  });
+  document.getElementById('bulkDeleteFiles').value =
+    document.getElementById('bulkDeleteFilesCheck').checked ? '1' : '0';
+  document.getElementById('bulkDeleteForm').submit();
+}
+</script>
+{% endblock %}

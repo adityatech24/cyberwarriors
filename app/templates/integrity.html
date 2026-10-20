@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Integrity Verification – EvidenceShield AI{% endblock %}
+{% block page_title %}Evidence Integrity Verification{% endblock %}
+
+{% block content %}
+<div class="row g-3 mt-1">
+  <!-- Verify Panel -->
+  <div class="col-lg-5">
+    <div class="card forensic-card">
+      <div class="card-header"><i class="bi bi-fingerprint text-cyan me-2"></i>Hash Verification</div>
+      <div class="card-body">
+        <p class="text-muted small mb-3">
+          Select an evidence file and provide the trusted reference SHA-256 hash to verify integrity.
+          A mismatch indicates the file differs from the original reference — this may indicate tampering,
+          transmission error, or an incorrect reference hash.
+        </p>
+        <form method="post" action="">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <div class="mb-3">
+            <label class="form-label">Evidence File</label>
+            <select name="file_id" class="form-select form-select-dark" id="fileSelect"
+                    onchange="updateVerifyAction(this.value)">
+              <option value="">— Select a file —</option>
+              {% for f in files %}
+              <option value="{{ f.id }}" {% if verified_ev and verified_ev.id == f.id %}selected{% endif %}>
+                {{ f.original_filename }} ({{ f.media_type }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Trusted Reference SHA-256</label>
+            <input type="text" name="reference_hash" class="form-control form-control-dark"
+                   placeholder="64 hex characters"
+                   pattern="[0-9a-fA-F]{64}" maxlength="64"/>
+          </div>
+          <button type="submit" class="btn btn-cyan w-100" id="verifyBtn" disabled>
+            <i class="bi bi-shield-check me-2"></i>Verify Integrity
+          </button>
+        </form>
+
+        {% if verified_ev %}
+        <hr class="border-secondary mt-4"/>
+        <div class="verification-result">
+          {% if verified_status == 'MATCH' %}
+          <div class="alert alert-success mt-3">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <strong>Hash MATCH</strong> — The file SHA-256 matches the reference hash.
+            The file has not been modified since the reference was established.
+          </div>
+          {% elif verified_status == 'MISMATCH' %}
+          <div class="alert alert-danger mt-3">
+            <i class="bi bi-x-circle-fill me-2"></i>
+            <strong>Hash MISMATCH</strong> — The file SHA-256 does <em>not</em> match the reference hash.
+            This is a verified integrity failure. The file content differs from the reference.
+          </div>
+          {% endif %}
+          <table class="table table-dark table-sm forensic-table">
+            <tr><td class="text-muted">File</td><td>{{ verified_ev.original_filename }}</td></tr>
+            <tr><td class="text-muted">Actual SHA-256</td><td><code class="small">{{ verified_ev.sha256_hash }}</code></td></tr>
+            <tr><td class="text-muted">Reference SHA-256</td><td><code class="small">{{ verified_ev.reference_hash }}</code></td></tr>
+            <tr><td class="text-muted">Result</td>
+              <td>
+                {% if verified_status == 'MATCH' %}<span class="badge bg-success">MATCH</span>
+                {% else %}<span class="badge bg-danger">MISMATCH</span>{% endif %}
+              </td>
+            </tr>
+          </table>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- All Files Table -->
+  <div class="col-lg-7">
+    <div class="card forensic-card">
+      <div class="card-header"><i class="bi bi-list-check text-cyan me-2"></i>All Evidence Hashes</div>
+      <div class="card-body p-0">
+        {% if files %}
+        <div class="table-responsive">
+          <table class="table table-dark table-hover mb-0 forensic-table">
+            <thead>
+              <tr><th>Filename</th><th>Type</th><th>SHA-256 (truncated)</th><th>Integrity</th><th>Uploaded</th></tr>
+            </thead>
+            <tbody>
+              {% for f in files %}
+              <tr>
+                <td class="text-truncate" style="max-width:180px">{{ f.original_filename }}</td>
+                <td><span class="badge media-badge-{{ f.media_type }}">{{ f.media_type|capitalize }}</span></td>
+                <td><code class="small">{{ (f.sha256_hash or 'N/A')[:16] }}…</code></td>
+                <td>
+                  {% if f.hash_match == 'MATCH' %}<span class="badge bg-success">MATCH</span>
+                  {% elif f.hash_match == 'MISMATCH' %}<span class="badge bg-danger">MISMATCH</span>
+                  {% else %}<span class="badge bg-secondary">NOT VERIFIED</span>{% endif %}
+                </td>
+                <td><small class="date-muted">{{ f.uploaded_at.strftime('%Y-%m-%d') if f.uploaded_at else 'N/A' }}</small></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <div class="empty-state p-5">
+            <i class="bi bi-inbox fs-1"></i>
+            <p class="mt-3">No evidence files uploaded yet.</p>
+            <a href="{{ url_for('upload.upload_page') }}" class="btn btn-outline-cyan mt-2">Upload Evidence</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function updateVerifyAction(fileId) {
+  const btn = document.getElementById('verifyBtn');
+  const form = btn.closest('form');
+  if (fileId) {
+    form.action = '/integrity/verify/' + fileId;
+    btn.disabled = false;
+  } else {
+    btn.disabled = true;
+  }
+}
+document.getElementById('fileSelect').addEventListener('change', function() {
+  updateVerifyAction(this.value);
+});
+{% if verified_ev %}updateVerifyAction('{{ verified_ev.id }}');{% endif %}
+</script>
+{% endblock %}

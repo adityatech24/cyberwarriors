@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Audio Analysis – {{ ev.original_filename }}{% endblock %}
+{% block page_title %}Audio Forensics{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mt-3 mb-3 flex-wrap gap-2">
+  <div>
+    <h5 class="mb-0 text-light">{{ ev.original_filename }}</h5>
+    <small class="text-muted">Evidence ID: {{ ev.id }}</small>
+  </div>
+  <div class="d-flex gap-2">
+    {% if record and record.status == 'complete' %}
+    <form method="post" action="{{ url_for('reports.generate', file_id=ev.id) }}" class="d-inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <button class="btn btn-sm btn-outline-cyan">
+        <i class="bi bi-file-earmark-pdf me-1"></i>Generate Report
+      </button>
+    </form>
+    {% endif %}
+    <a href="{{ url_for('history.index') }}" class="btn btn-sm btn-outline-light">
+      <i class="bi bi-arrow-left me-1"></i>History
+    </a>
+  </div>
+</div>
+
+{% if record and record.status == 'error' %}
+<div class="alert alert-danger"><i class="bi bi-x-circle me-2"></i>{{ record.error_message }}</div>
+{% endif %}
+
+<div class="row g-3">
+  <!-- Left -->
+  <div class="col-lg-5">
+    <!-- File Info -->
+    <div class="card forensic-card mb-3">
+      <div class="card-header"><i class="bi bi-info-circle text-cyan me-2"></i>Evidence Information</div>
+      <div class="card-body">
+        <table class="table table-dark table-sm forensic-table mb-0">
+          <tr><td class="text-muted">Filename</td><td>{{ ev.original_filename }}</td></tr>
+          <tr><td class="text-muted">Media Type</td><td><span class="badge media-badge-audio">Audio</span></td></tr>
+          <tr><td class="text-muted">File Size</td><td>{{ (ev.file_size/1024)|round(1) }} KB</td></tr>
+          <tr><td class="text-muted">SHA-256</td><td><code class="small">{{ ev.sha256_hash or 'N/A' }}</code></td></tr>
+          <tr>
+            <td class="text-muted">Integrity</td>
+            <td>
+              {% if ev.hash_match == 'MATCH' %}<span class="badge bg-success">MATCH</span>
+              {% elif ev.hash_match == 'MISMATCH' %}<span class="badge bg-danger">MISMATCH</span>
+              {% else %}<span class="badge bg-secondary">NOT VERIFIED</span>{% endif %}
+            </td>
+          </tr>
+          {% if record %}<tr><td class="text-muted">Severity</td>
+            <td><span class="badge sev-{{ record.overall_severity or 'none' }}">{{ (record.overall_severity or 'none')|upper }}</span></td></tr>{% endif %}
+        </table>
+      </div>
+    </div>
+
+    <!-- Audio Player -->
+    <div class="card forensic-card mb-3">
+      <div class="card-header"><i class="bi bi-play-circle text-cyan me-2"></i>Evidence Audio Player</div>
+      <div class="card-body text-center">
+        <audio controls class="w-100 audio-player" style="filter:invert(1) hue-rotate(180deg)">
+          <source src="{{ url_for('audio_forensics.serve_audio', file_id=ev.id) }}" />
+          Your browser does not support the audio element.
+        </audio>
+        <p class="text-muted small mt-2 mb-0">
+          Playback is for monitoring purposes only. The stored evidence file is not modified.
+        </p>
+      </div>
+    </div>
+
+    <!-- Metadata -->
+    <div class="card forensic-card mb-3">
+      <div class="card-header"><i class="bi bi-table text-cyan me-2"></i>Audio Metadata</div>
+      <div class="card-body p-0">
+        {% if metadata %}
+        <div class="table-responsive">
+          <table class="table table-dark table-sm forensic-table mb-0">
+            {% for k, v in metadata.items() %}
+              {% if v is not none and v != {} and v != [] and k != 'tags' %}
+              <tr>
+                <td class="text-muted" style="width:160px">{{ k }}</td>
+                <td>{{ v }}</td>
+              </tr>
+              {% endif %}
+            {% endfor %}
+          </table>
+        </div>
+        {% else %}
+          <div class="p-3 text-muted small">No metadata available.</div>
+        {% endif %}
+        {% if metadata.get('tags') %}
+        <div class="p-2 border-top border-secondary">
+          <small class="text-muted">Embedded Tags:</small>
+          <pre class="small text-light mt-1 mb-0">{{ metadata.tags | tojson(indent=2) }}</pre>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right -->
+  <div class="col-lg-7">
+    <!-- Waveform -->
+    {% if record and record.waveform_image_path %}
+    <div class="card forensic-card mb-3">
+      <div class="card-header"><i class="bi bi-activity text-cyan me-2"></i>Waveform</div>
+      <div class="card-body p-2 text-center">
+        <img src="{{ url_for('audio_forensics.waveform_image', file_id=ev.id) }}"
+             class="img-fluid rounded" alt="Waveform"/>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Spectrogram -->
+    {% if record and record.spectrogram_image_path %}
+    <div class="card forensic-card mb-3">
+      <div class="card-header"><i class="bi bi-soundwave text-cyan me-2"></i>Spectrogram</div>
+      <div class="card-body p-2 text-center">
+        <img src="{{ url_for('audio_forensics.spectrogram_image', file_id=ev.id) }}"
+             class="img-fluid rounded" alt="Spectrogram"/>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Findings -->
+    <div class="card forensic-card mb-3">
+      <div class="card-header">
+        <i class="bi bi-clipboard2-data text-cyan me-2"></i>Forensic Findings
+        {% if record %}<span class="badge sev-{{ record.overall_severity or 'none' }} ms-2">{{ (record.overall_severity or 'none')|upper }}</span>{% endif %}
+      </div>
+      <div class="card-body p-0">
+        {% if findings %}
+          {% for f in findings %}
+          <div class="finding-item border-bottom border-secondary">
+            <div class="d-flex align-items-start gap-2 p-3">
+              <span class="badge bg-{{ f.severity|severity_badge }} finding-sev-badge">{{ f.severity }}</span>
+              <div class="flex-grow-1">
+                <div class="fw-semibold text-light">{{ f.title }}</div>
+                <small class="text-muted">{{ f.category }}</small>
+                <div class="mt-1"><span class="badge result-type-badge-{{ f.result_type }}">{{ f.result_type|result_label }}</span></div>
+                {% if f.evidence %}<div class="mt-2 small text-light"><strong>Evidence:</strong> {{ f.evidence }}</div>{% endif %}
+                {% if f.explanation %}<div class="mt-1 small text-muted">{{ f.explanation }}</div>{% endif %}
+                {% if f.limitations %}<div class="mt-1 small text-warning-muted"><i class="bi bi-exclamation-circle me-1"></i><em>{{ f.limitations }}</em></div>{% endif %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="p-4 text-muted small text-center">No findings recorded.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if record and record.summary %}
+    <div class="card forensic-card mb-3">
+      <div class="card-header"><i class="bi bi-card-text text-cyan me-2"></i>Analysis Summary</div>
+      <div class="card-body"><p class="text-light mb-0">{{ record.summary }}</p></div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

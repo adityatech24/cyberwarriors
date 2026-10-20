@@ -1,0 +1,764 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   EvidenceShield AI — Main Stylesheet
+   Cybersecurity / Digital Forensics Theme
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   STEP 2 — SINGLE SOURCE OF TRUTH
+   All Bootstrap 5 CSS variables that affect text are overridden here so
+   that Bootstrap components (modals, alerts, tables, dropdowns, etc.)
+   inherit readable text on our dark backgrounds automatically.
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+:root,
+[data-bs-theme="dark"] {
+  /* ── App palette ────────────────────────────────────────────────────── */
+  --bg-primary:     #0a0e1a;
+  --bg-secondary:   #0d1117;
+  --bg-card:        #161b2e;
+  --bg-card-header: #111827;
+  --bg-dark-card:   #1a2235;
+  --border-color:   #1e2a45;
+
+  /* ── Text scale (no value below #94a3b8) ────────────────────────────── */
+  --text-primary:        #e6edf3;  /* primary content */
+  --text-muted:          #94a3b8;  /* secondary / muted — minimum floor */
+
+  /* Semantic aliases used in override block */
+  --es-text-strong:      #f8fafc;
+  --es-text-primary:     #f1f5f9;
+  --es-text-secondary:   #cbd5e1;
+  --es-text-muted:       #94a3b8;
+
+  /* ── Bootstrap variable overrides ───────────────────────────────────── */
+  /* These replace Bootstrap's light-mode defaults that bleed through */
+  --bs-body-color:            #e2e8f0;
+  --bs-body-color-rgb:        226,232,240;
+  --bs-secondary-color:       #94a3b8;
+  --bs-secondary-color-rgb:   148,163,184;
+  --bs-tertiary-color:        #94a3b8;
+  --bs-tertiary-color-rgb:    148,163,184;
+  --bs-emphasis-color:        #f8fafc;
+  --bs-emphasis-color-rgb:    248,250,252;
+  --bs-heading-color:         #f8fafc;
+  --bs-link-color:            #00d4ff;
+  --bs-link-hover-color:      #40e0ff;
+  --bs-border-color:          rgba(148,163,184,0.25);
+  --bs-border-color-translucent: rgba(148,163,184,0.15);
+
+  /* Bootstrap form control defaults */
+  --bs-form-valid-color:      #4ade80;
+  --bs-form-invalid-color:    #f87171;
+
+  /* Bootstrap table */
+  --bs-table-color:           #f1f5f9;
+  --bs-table-striped-color:   #f1f5f9;
+  --bs-table-hover-color:     #f8fafc;
+
+  /* Bootstrap modal */
+  --bs-modal-color:           #e2e8f0;
+  --bs-modal-bg:              #161b2e;
+  --bs-modal-border-color:    #1e2a45;
+  --bs-modal-header-border-color: #1e2a45;
+  --bs-modal-footer-border-color: #1e2a45;
+
+  /* Bootstrap alert */
+  --bs-alert-color:           #e2e8f0;
+
+  /* Bootstrap dropdown */
+  --bs-dropdown-color:        #e2e8f0;
+  --bs-dropdown-bg:           #161b2e;
+  --bs-dropdown-border-color: #1e2a45;
+  --bs-dropdown-link-color:   #e2e8f0;
+  --bs-dropdown-link-hover-color: #00d4ff;
+  --bs-dropdown-link-hover-bg: rgba(0,212,255,0.1);
+
+  /* Bootstrap tooltip / popover */
+  --bs-tooltip-color:         #f1f5f9;
+  --bs-tooltip-bg:            #0d1117;
+  --bs-popover-header-bg:     #111827;
+  --bs-popover-header-color:  #f1f5f9;
+  --bs-popover-body-color:    #e2e8f0;
+  --bs-popover-bg:            #161b2e;
+  --bs-popover-border-color:  #1e2a45;
+
+  /* Bootstrap list-group */
+  --bs-list-group-color:          #e2e8f0;
+  --bs-list-group-bg:             transparent;
+  --bs-list-group-border-color:   #1e2a45;
+  --bs-list-group-action-color:   #e2e8f0;
+  --bs-list-group-action-hover-color: #00d4ff;
+  --bs-list-group-action-hover-bg: rgba(0,212,255,0.08);
+
+  /* Bootstrap input-group / form */
+  --bs-input-group-addon-color:       #e2e8f0;
+  --bs-input-group-addon-bg:          #111827;
+  --bs-input-group-addon-border-color: #1e2a45;
+
+  /* Accent / brand */
+  --cyan:      #00d4ff;
+  --cyan-dark: #0099bb;
+  --cyan-dim:  rgba(0, 212, 255, 0.15);
+  --blue:      #1565c0;
+  --indigo:    #3949ab;
+  --teal:      #00796b;
+  --purple:    #6a1b9a;
+  --orange:    #e65100;
+  --red:       #c62828;
+  --green:     #2e7d32;
+
+  --sidebar-width: 240px;
+  --topbar-height: 56px;
+}
+
+/* ── Base ────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0; padding: 0;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+a { color: var(--cyan); text-decoration: none; }
+a:hover { color: #40e0ff; text-decoration: underline; }
+
+code { color: var(--cyan); font-size: 0.85em; }
+pre  { color: var(--es-text-primary); }
+
+/* ── Scrollbar ───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-secondary); }
+::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+
+/* ── Sidebar ─────────────────────────────────────────────────────────────── */
+.sidebar {
+  position: fixed;
+  top: 0; left: 0;
+  width: var(--sidebar-width);
+  height: 100%;
+  background: var(--bg-card);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  z-index: 1000;
+  transition: transform 0.25s ease, width 0.25s ease;
+  overflow-y: auto;
+}
+
+.sidebar.collapsed { width: 64px; }
+
+.sidebar.collapsed .brand-text,
+.sidebar.collapsed .sidebar-section-label,
+.sidebar.collapsed .nav-link span,
+.sidebar.collapsed .sidebar-footer { display: none; }
+
+.sidebar.collapsed .nav-link {
+  justify-content: center;
+  padding: 0.7rem 0;
+}
+
+.sidebar-brand {
+  padding: 1.25rem 1rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--es-text-strong);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.sidebar-divider {
+  border-color: var(--border-color);
+  margin: 0.25rem 0;
+}
+
+.sidebar-section-label {
+  padding: 0.5rem 1rem 0.25rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--es-text-muted);
+  font-weight: 600;
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 0.5rem 0;
+}
+
+.sidebar-nav .nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 1rem;
+  color: var(--es-text-secondary);   /* #cbd5e1 — readable */
+  font-size: 0.875rem;
+  border-left: 3px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.sidebar-nav .nav-link i {
+  font-size: 1rem;
+  flex-shrink: 0;
+  width: 1.2rem;
+  text-align: center;
+}
+
+.sidebar-nav .nav-link:hover {
+  background: var(--cyan-dim);
+  color: var(--cyan);
+  border-left-color: var(--cyan);
+  text-decoration: none;
+}
+
+.sidebar-nav .nav-link.active {
+  background: var(--cyan-dim);
+  color: var(--cyan);
+  border-left-color: var(--cyan);
+  font-weight: 500;
+}
+
+.sidebar-footer {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.7rem;
+  color: var(--es-text-muted);
+}
+
+.sidebar-footer small,
+.sidebar-footer * { color: var(--es-text-muted); }
+
+/* ── Main Content ────────────────────────────────────────────────────────── */
+.main-content {
+  margin-left: var(--sidebar-width);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  transition: margin-left 0.25s ease;
+}
+
+.main-content.expanded { margin-left: 64px; }
+
+/* ── Topbar ──────────────────────────────────────────────────────────────── */
+.topbar {
+  height: var(--topbar-height);
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.topbar-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--es-text-strong);
+}
+
+/* ── Page Content ────────────────────────────────────────────────────────── */
+.page-content { flex: 1; padding-top: 1rem; }
+
+/* ── Disclaimer Bar ──────────────────────────────────────────────────────── */
+.disclaimer-bar {
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  font-size: 0.75rem;
+  padding: 0.4rem 1rem;
+  color: var(--es-text-muted);
+}
+
+.disclaimer-bar small,
+.disclaimer-bar * { color: var(--es-text-muted); }
+
+/* ── Cards ───────────────────────────────────────────────────────────────── */
+.forensic-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.forensic-card .card-header {
+  background: var(--bg-card-header);
+  border-bottom: 1px solid var(--border-color);
+  color: var(--es-text-strong);
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.65rem 1rem;
+}
+
+.forensic-card .card-body {
+  padding: 1rem;
+  color: var(--es-text-primary);
+}
+
+.bg-dark-card { background: var(--bg-dark-card) !important; }
+
+/* ── Stat Cards ──────────────────────────────────────────────────────────── */
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 1rem;
+  text-align: center;
+  transition: border-color 0.15s;
+}
+
+.stat-card:hover { border-color: var(--cyan); }
+
+.stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px; height: 40px;
+  border-radius: 8px;
+  font-size: 1.2rem;
+  margin-bottom: 0.5rem;
+}
+
+.stat-value {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--es-text-strong);
+  line-height: 1;
+}
+
+.stat-label {
+  font-size: 0.72rem;
+  color: var(--es-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: 0.2rem;
+}
+
+/* Stat icon colors */
+.bg-blue   { background: rgba(21,101,192,0.25); color: #5094f5; }
+.bg-indigo { background: rgba(57,73,171,0.25);  color: #8c9eff; }
+.bg-teal   { background: rgba(0,121,107,0.25);  color: #4db6ac; }
+.bg-purple { background: rgba(106,27,154,0.25); color: #ce93d8; }
+.bg-orange { background: rgba(230,81,0,0.25);   color: #ffb74d; }
+.bg-red    { background: rgba(198,40,40,0.25);  color: #ef9a9a; }
+
+/* ── Tables ──────────────────────────────────────────────────────────────── */
+.forensic-table {
+  font-size: 0.82rem;
+  border-color: var(--border-color);
+}
+
+.forensic-table td,
+.forensic-table th {
+  padding: 0.45rem 0.75rem;
+  vertical-align: middle;
+  border-color: var(--border-color);
+  background: transparent;
+}
+
+/* Table header cells: slightly dimmer than data cells but still readable */
+.forensic-table th { color: var(--es-text-secondary); }
+/* Table data cells: bright */
+.forensic-table td { color: var(--es-text-primary); }
+/* First column often used as a label/key column */
+.forensic-table td:first-child:not(:only-child) { color: var(--es-text-secondary); }
+
+.table-dark {
+  --bs-table-bg: transparent;
+  --bs-table-border-color: var(--border-color);
+  --bs-table-color: var(--es-text-primary);
+}
+.table-dark.table-hover tbody tr:hover {
+  --bs-table-hover-bg: rgba(0,212,255,0.06);
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
+.btn-cyan {
+  background: var(--cyan);
+  border-color: var(--cyan);
+  color: #000;
+  font-weight: 600;
+}
+
+.btn-cyan:hover {
+  background: #00b8d9;
+  border-color: #00b8d9;
+  color: #000;
+}
+
+.btn-outline-cyan {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.btn-outline-cyan:hover {
+  background: var(--cyan);
+  border-color: var(--cyan);
+  color: #000;
+}
+
+.btn-xs {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.75rem;
+  border-radius: 4px;
+}
+
+/* ── Forms ───────────────────────────────────────────────────────────────── */
+.form-control-dark,
+.form-select-dark {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--es-text-primary);
+}
+
+.form-control-dark:focus,
+.form-select-dark:focus {
+  background: var(--bg-secondary);
+  border-color: var(--cyan);
+  color: var(--es-text-primary);
+  box-shadow: 0 0 0 0.2rem rgba(0,212,255,0.2);
+}
+
+.form-control-dark::placeholder { color: var(--es-text-muted); opacity: 1; }
+
+.form-select-dark option {
+  background: var(--bg-secondary);
+  color: var(--es-text-primary);
+}
+
+/* Bootstrap-native inputs that DON'T use our -dark variant classes */
+.form-control,
+.form-select,
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  color: var(--es-text-primary) !important;
+  background-color: var(--bg-secondary) !important;
+  border-color: var(--border-color) !important;
+}
+
+.form-control::placeholder,
+textarea::placeholder { color: var(--es-text-muted) !important; opacity: 1 !important; }
+
+option { color: var(--es-text-primary); background: var(--bg-secondary); }
+
+/* ── Labels ──────────────────────────────────────────────────────────────── */
+label,
+.form-label,
+.col-form-label,
+legend {
+  color: var(--es-text-primary);
+  font-weight: 500;
+  opacity: 1;
+}
+
+/* ── Drop Zone ───────────────────────────────────────────────────────────── */
+.drop-zone {
+  border: 2px dashed var(--border-color);
+  border-radius: 12px;
+  padding: 3rem 2rem;
+  text-align: center;
+  background: var(--bg-secondary);
+  transition: all 0.2s ease;
+  cursor: pointer;
+  color: var(--es-text-primary);
+}
+
+.drop-zone.drag-over {
+  border-color: var(--cyan);
+  background: var(--cyan-dim);
+}
+
+.drop-zone p,
+.drop-zone span,
+.drop-zone div { color: var(--es-text-primary); }
+
+.drop-icon {
+  font-size: 3.5rem;
+  color: var(--cyan);
+}
+
+.file-preview-box {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--es-text-primary);
+}
+
+/* ── Supported Formats ───────────────────────────────────────────────────── */
+.format-box {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 0.75rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--es-text-primary);
+}
+
+.format-box i {
+  font-size: 1.5rem;
+  display: block;
+  margin-bottom: 0.3rem;
+}
+
+.format-box strong { color: var(--es-text-strong); }
+
+/* ── Evidence Image ──────────────────────────────────────────────────────── */
+.evidence-img {
+  max-height: 400px;
+  object-fit: contain;
+  background: #000;
+}
+
+/* ── Findings ────────────────────────────────────────────────────────────── */
+.finding-item { transition: background 0.1s; }
+.finding-item:hover { background: rgba(0,212,255,0.04); }
+.finding-sev-badge { min-width: 90px; text-align: center; font-size: 0.72rem; }
+
+/* ── Severity Badges ─────────────────────────────────────────────────────── */
+.sev-high          { background: #c62828 !important; color: #fff !important; }
+.sev-medium        { background: #e65100 !important; color: #fff !important; }
+.sev-low           { background: #1565c0 !important; color: #fff !important; }
+.sev-informational { background: #37474f !important; color: #cfd8dc !important; }
+.sev-none          { background: #2e7d32 !important; color: #fff !important; }
+
+/* ── Result Type Badges ──────────────────────────────────────────────────── */
+.result-type-badge-verified_mismatch { background: #c62828; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; }
+.result-type-badge-suspicious        { background: #e65100; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; }
+.result-type-badge-no_anomaly        { background: #1b5e20; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; }
+.result-type-badge-inconclusive      { background: #1565c0; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; }
+.result-type-badge-unavailable       { background: #37474f; color: #cfd8dc; padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; }
+
+/* ── Media Type Badges ───────────────────────────────────────────────────── */
+.media-badge-image  { background: rgba(57,73,171,0.7);  color: #fff !important; font-size: 0.75rem; }
+.media-badge-audio  { background: rgba(0,121,107,0.7);  color: #fff !important; font-size: 0.75rem; }
+.media-badge-video  { background: rgba(106,27,154,0.7); color: #fff !important; font-size: 0.75rem; }
+
+/* ── Cyan text utility ───────────────────────────────────────────────────── */
+.text-cyan { color: var(--cyan) !important; }
+.bg-cyan   { background-color: var(--cyan) !important; }
+
+/* ── Frame thumbs ────────────────────────────────────────────────────────── */
+.frame-thumb img { border: 1px solid var(--border-color); }
+
+/* ── Audio player ────────────────────────────────────────────────────────── */
+.audio-player { background: var(--bg-secondary); border-radius: 6px; }
+
+/* ── Empty State ─────────────────────────────────────────────────────────── */
+.empty-state {
+  color: var(--es-text-secondary);   /* bumped from muted to secondary */
+  font-size: 0.9rem;
+}
+.empty-state i { font-size: 2.5rem; opacity: 0.5; color: var(--es-text-muted); }
+.empty-state p,
+.empty-state span { color: var(--es-text-secondary); }
+
+/* ── List Group ──────────────────────────────────────────────────────────── */
+.list-group-item {
+  background: transparent;
+  border-color: var(--border-color);
+  color: var(--es-text-primary);
+}
+.list-group-item.bg-transparent { color: var(--es-text-primary); }
+
+/* ── Progress ────────────────────────────────────────────────────────────── */
+.progress { background: var(--border-color); }
+.bg-cyan.progress-bar { background-color: var(--cyan) !important; }
+
+/* ── Modals ──────────────────────────────────────────────────────────────── */
+.modal-content {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--es-text-primary);
+}
+.modal-header { border-color: var(--border-color); }
+.modal-footer { border-color: var(--border-color); }
+.modal-body   { color: var(--es-text-primary); }
+.modal-title  { color: var(--es-text-strong); }
+
+/* ── Alerts ──────────────────────────────────────────────────────────────── */
+/* Keep Bootstrap's colored backgrounds; only fix text when it would be dark */
+.alert { color: var(--es-text-primary); }
+.alert-warning { color: #1a1200; }  /* dark text on yellow bg — intentional */
+.alert-success,
+.alert-danger,
+.alert-info { color: #fff; }
+
+/* ── Text muted warning ──────────────────────────────────────────────────── */
+.text-warning-muted { color: #c0a860; }   /* was #b0a070, bumped slightly */
+
+/* ── Responsive ──────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.mobile-open { transform: translateX(0); }
+  .main-content { margin-left: 0; }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   STEP 3 — GLOBAL OVERRIDE BLOCK
+   Placed at the very end so it wins over all preceding rules, including
+   Bootstrap's own component styles.
+   Carefully avoids overriding .badge, .btn-*, .text-success/danger/warning/
+   info/primary (accent colors must remain intact).
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+
+/* ── Body-level baseline ─────────────────────────────────────────────────── */
+body,
+body p,
+body span:not(.badge):not(.text-success):not(.text-danger):not(.text-warning):not(.text-info):not(.text-cyan),
+body div:not(.badge),
+body li,
+body dt, body dd,
+body strong, body em,
+body h1, body h2, body h3, body h4, body h5, body h6 {
+  color: inherit;   /* rely on cascaded variable from :root */
+}
+
+/* ── Heading overrides ───────────────────────────────────────────────────── */
+h1, h2, h3, h4, h5, h6,
+.card-header, .card-title,
+.modal-title {
+  color: var(--es-text-strong) !important;
+}
+
+/* ── Paragraph / general text ────────────────────────────────────────────── */
+p, li, dt, dd, td, blockquote {
+  color: var(--es-text-primary);
+}
+
+/* ── .text-muted and all Bootstrap secondary-text utilities ──────────────── */
+.text-muted,
+.text-secondary,
+.text-body-secondary,
+.text-black-50,
+small,
+.small,
+.form-text,
+.help-block,
+.subtitle,
+.date-muted {
+  color: var(--es-text-muted) !important;
+  opacity: 1 !important;
+}
+
+/* Slightly brighter secondary labels (not full muted) */
+.text-light-secondary { color: var(--es-text-secondary) !important; }
+
+/* ── Table headers (th) ──────────────────────────────────────────────────── */
+th { color: var(--es-text-secondary) !important; }
+td { color: var(--es-text-primary) !important; }
+
+/* ── Form elements ───────────────────────────────────────────────────────── */
+label,
+.form-label,
+.col-form-label,
+legend {
+  color: var(--es-text-primary) !important;
+  font-weight: 500;
+  opacity: 1 !important;
+}
+
+::placeholder,
+.form-control::placeholder,
+textarea::placeholder {
+  color: var(--es-text-muted) !important;
+  opacity: 1 !important;
+}
+
+/* ── Disabled buttons — readable even when disabled ─────────────────────── */
+.btn:disabled,
+.btn.disabled,
+button:disabled,
+button[disabled],
+fieldset:disabled .btn {
+  opacity: 0.7 !important;
+}
+
+/* ── Card components ─────────────────────────────────────────────────────── */
+.card,
+.card-body,
+.card-text { color: var(--es-text-primary); }
+
+/* ── Dropdown items ──────────────────────────────────────────────────────── */
+.dropdown-item { color: var(--es-text-primary) !important; }
+.dropdown-item:hover,
+.dropdown-item:focus { color: var(--cyan) !important; }
+.dropdown-item.disabled,
+.dropdown-item:disabled { color: var(--es-text-muted) !important; }
+
+/* ── List group items ────────────────────────────────────────────────────── */
+.list-group-item { color: var(--es-text-primary) !important; }
+
+/* ── Nav links (outside sidebar) ────────────────────────────────────────── */
+.nav-link:not(.sidebar-nav .nav-link) { color: var(--es-text-secondary) !important; }
+.nav-link.active:not(.sidebar-nav .nav-link) { color: var(--cyan) !important; }
+
+/* ── Modal ───────────────────────────────────────────────────────────────── */
+.modal-body,
+.modal-body p,
+.modal-body span:not(.badge),
+.modal-body li { color: var(--es-text-primary) !important; }
+.modal-body .text-muted,
+.modal-body small { color: var(--es-text-muted) !important; }
+.modal-title { color: var(--es-text-strong) !important; }
+
+/* ── Toast ───────────────────────────────────────────────────────────────── */
+.toast,
+.toast-body { color: var(--es-text-primary) !important; }
+
+/* ── Tooltip / Popover ───────────────────────────────────────────────────── */
+.tooltip-inner { color: var(--es-text-primary) !important; }
+.popover-body  { color: var(--es-text-primary) !important; }
+.popover-header { color: var(--es-text-strong) !important; }
+
+/* ── Accordion ───────────────────────────────────────────────────────────── */
+.accordion-button { color: var(--es-text-primary) !important; }
+.accordion-body   { color: var(--es-text-primary) !important; }
+
+/* ── Breadcrumb ──────────────────────────────────────────────────────────── */
+.breadcrumb-item,
+.breadcrumb-item a { color: var(--es-text-secondary) !important; }
+.breadcrumb-item.active { color: var(--es-text-muted) !important; }
+
+/* ── Pagination ──────────────────────────────────────────────────────────── */
+.page-link { color: var(--es-text-secondary) !important; }
+.page-link.active,
+.active > .page-link { color: var(--cyan) !important; }
+
+/* ── Code / pre / monospace ──────────────────────────────────────────────── */
+code,
+.font-monospace { color: var(--cyan) !important; }
+pre { color: var(--es-text-primary) !important; }
+
+/* ── Empty states / no-data regions ─────────────────────────────────────── */
+.empty-state *:not(i):not(.btn) { color: var(--es-text-secondary) !important; }
+
+/* ── Drop-zone inner content ─────────────────────────────────────────────── */
+.drop-zone p,
+.drop-zone small,
+.drop-zone span:not(.text-cyan) { color: var(--es-text-primary) !important; }
+
+/* ── Bootstrap icon (bi) baseline opacity ────────────────────────────────── */
+/* Icons that are not status-coloured should never be semi-transparent */
+i.bi:not([class*="text-success"]):not([class*="text-danger"]):not([class*="text-warning"]):not([class*="text-info"]):not([class*="text-primary"]):not([class*="text-cyan"]):not([class*="drop-icon"]) {
+  opacity: 1;
+}
+
+/* ── Ensure .text-light works everywhere ─────────────────────────────────── */
+.text-light { color: var(--es-text-primary) !important; }
+
+/* ── Preserve accent / status text classes (must come LAST) ─────────────── */
+.text-success  { color: #4ade80 !important; }
+.text-danger   { color: #f87171 !important; }
+.text-warning  { color: #fbbf24 !important; }
+.text-info     { color: #38bdf8 !important; }
+.text-primary  { color: #60a5fa !important; }
+.text-cyan     { color: var(--cyan) !important; }
+
+/* ── Sidebar nav links override (must survive global td/p rules) ─────────── */
+.sidebar-nav .nav-link         { color: var(--es-text-secondary) !important; }
+.sidebar-nav .nav-link:hover   { color: var(--cyan) !important; }
+.sidebar-nav .nav-link.active  { color: var(--cyan) !important; }
