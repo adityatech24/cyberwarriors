@@ -76,5 +76,5 @@ config_map = {
 
 
 def get_config():
-    env = os.environ.get("FLASK_ENV", "development")
-    return config_map.get(env, DevelopmentConfig)
+    env = os.environ.get("FLASK_ENV", "production")
+    return config_map.get(env, ProductionConfig)
