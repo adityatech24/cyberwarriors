@@ -9,6 +9,7 @@ from flask import (
     Blueprint, render_template, request, redirect, url_for,
     current_app, flash, jsonify,
 )
+from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 
 from app.extensions import db
@@ -32,11 +33,13 @@ def _detect_media_type(ext: str) -> str:
 
 
 @bp.route("/", methods=["GET"])
+@login_required
 def upload_page():
     return render_template("upload.html")
 
 
 @bp.route("/", methods=["POST"])
+@login_required
 def upload_file():
     if "file" not in request.files:
         flash("No file part in request.", "danger")
@@ -83,6 +86,7 @@ def upload_file():
 
     ev = EvidenceFile(
         id=uid,
+        user_id=current_user.id,          # associate with logged-in user
         original_filename=original_name,
         stored_filename=stored_name,
         file_path=str(dest),
@@ -108,6 +112,7 @@ def _analysis_endpoint(media_type: str) -> str:
 
 
 @bp.route("/ajax", methods=["POST"])
+@login_required
 def upload_ajax():
     """AJAX endpoint for drag-and-drop upload; returns JSON redirect URL."""
     if "file" not in request.files:
@@ -144,6 +149,7 @@ def upload_ajax():
 
     ev = EvidenceFile(
         id=uid,
+        user_id=current_user.id,          # associate with logged-in user
         original_filename=original_name,
         stored_filename=stored_name,
         file_path=str(dest),

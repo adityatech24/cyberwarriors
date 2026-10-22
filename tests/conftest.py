@@ -23,12 +23,38 @@ def app():
     application = create_app(cfg)
     with application.app_context():
         _db.create_all()
+
+        # Create a test user for all tests
+        from app.models import User
+        if not User.query.filter_by(email="testuser@evidenceshield.test").first():
+            test_user = User(name="Test Analyst", email="testuser@evidenceshield.test")
+            test_user.set_password("testpassword123")
+            _db.session.add(test_user)
+            _db.session.commit()
+
         yield application
 
 
 @pytest.fixture()
 def client(app):
-    return app.test_client()
+    """Return an authenticated test client."""
+    c = app.test_client()
+    # Log in the test user so all routes pass login_required
+    c.post("/auth/login", data={
+        "email": "testuser@evidenceshield.test",
+        "password": "testpassword123",
+    })
+    yield c
+    # Clear Flask-Login's g._login_user so it doesn't bleed into the next test.
+    # The fixture's outer app_context is reused by all requests (Flask 3.x
+    # ContextVar behaviour), so g is shared across the session unless cleared.
+    try:
+        from flask.globals import _cv_app
+        app_ctx = _cv_app.get(None)
+        if app_ctx is not None and hasattr(app_ctx.g, "_login_user"):
+            del app_ctx.g._login_user
+    except Exception:
+        pass
 
 
 @pytest.fixture()

@@ -1,7 +1,8 @@
 """
 EvidenceShield AI - Integrity Verification Routes
 """
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
+from flask_login import login_required, current_user
 
 from app.extensions import db
 from app.models import EvidenceFile
@@ -11,14 +12,25 @@ bp = Blueprint("integrity", __name__, url_prefix="/integrity")
 
 
 @bp.route("/")
+@login_required
 def index():
-    files = EvidenceFile.query.order_by(EvidenceFile.uploaded_at.desc()).all()
+    files = (
+        EvidenceFile.query
+        .filter_by(user_id=current_user.id)
+        .order_by(EvidenceFile.uploaded_at.desc())
+        .all()
+    )
     return render_template("integrity.html", files=files)
 
 
 @bp.route("/verify/<file_id>", methods=["POST"])
+@login_required
 def verify(file_id):
-    ev = EvidenceFile.query.get_or_404(file_id)
+    ev = db.get_or_404(EvidenceFile, file_id)
+    # Ownership check
+    if ev.user_id != current_user.id:
+        abort(404)
+
     ref_hash = request.form.get("reference_hash", "").strip().lower()
 
     if not ref_hash:
@@ -35,7 +47,9 @@ def verify(file_id):
     status = ev.hash_match
     return render_template(
         "integrity.html",
-        files=EvidenceFile.query.order_by(EvidenceFile.uploaded_at.desc()).all(),
+        files=EvidenceFile.query.filter_by(user_id=current_user.id).order_by(
+            EvidenceFile.uploaded_at.desc()
+        ).all(),
         verified_ev=ev,
         verified_status=status,
     )

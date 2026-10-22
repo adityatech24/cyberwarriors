@@ -2,7 +2,9 @@
 EvidenceShield AI - Audio Forensics Routes
 """
 import json
+import os
 from flask import Blueprint, render_template, abort, current_app, send_from_directory
+from flask_login import login_required, current_user
 
 from app.extensions import db
 from app.models import EvidenceFile, AnalysisRecord
@@ -12,9 +14,17 @@ from app.services.findings_engine import compute_overall_severity
 bp = Blueprint("audio_forensics", __name__, url_prefix="/audio")
 
 
+def _get_owned_evidence(file_id: str) -> EvidenceFile:
+    ev = db.get_or_404(EvidenceFile, file_id)
+    if ev.user_id != current_user.id:
+        abort(404)
+    return ev
+
+
 @bp.route("/analyze/<file_id>")
+@login_required
 def analyze(file_id):
-    ev = EvidenceFile.query.get_or_404(file_id)
+    ev = _get_owned_evidence(file_id)
     if ev.media_type != "audio":
         abort(400, "Not an audio file.")
 
@@ -60,11 +70,10 @@ def _run_analysis(ev, existing_record):
 
 
 @bp.route("/play/<file_id>")
+@login_required
 def serve_audio(file_id):
-    """Serve audio file for browser playback."""
-    from app.models import EvidenceFile
-    ev = EvidenceFile.query.get_or_404(file_id)
-    import os
+    """Serve audio file for browser playback — ownership enforced."""
+    ev = _get_owned_evidence(file_id)
     return send_from_directory(
         os.path.dirname(ev.file_path),
         os.path.basename(ev.file_path),
@@ -72,11 +81,12 @@ def serve_audio(file_id):
 
 
 @bp.route("/waveform/<file_id>")
+@login_required
 def waveform_image(file_id):
+    ev = _get_owned_evidence(file_id)
     record = AnalysisRecord.query.filter_by(evidence_file_id=file_id).first_or_404()
     if not record.waveform_image_path:
         abort(404)
-    import os
     return send_from_directory(
         os.path.dirname(record.waveform_image_path),
         os.path.basename(record.waveform_image_path),
@@ -84,11 +94,12 @@ def waveform_image(file_id):
 
 
 @bp.route("/spectrogram/<file_id>")
+@login_required
 def spectrogram_image(file_id):
+    ev = _get_owned_evidence(file_id)
     record = AnalysisRecord.query.filter_by(evidence_file_id=file_id).first_or_404()
     if not record.spectrogram_image_path:
         abort(404)
-    import os
     return send_from_directory(
         os.path.dirname(record.spectrogram_image_path),
         os.path.basename(record.spectrogram_image_path),

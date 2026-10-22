@@ -3,8 +3,19 @@
 {% block page_title %}Dashboard{% endblock %}
 
 {% block content %}
+<!-- ── Welcome Banner ──────────────────────────────────────────────────── -->
+<div class="d-flex align-items-center justify-content-between mt-1 mb-2">
+  <div>
+    <h5 class="mb-0 fw-semibold">Welcome back, <span class="text-cyan">{{ current_user.name }}</span></h5>
+    <small class="text-muted">Here is your forensic analysis summary.</small>
+  </div>
+  <a href="{{ url_for('upload.upload_page') }}" class="btn btn-cyan btn-sm">
+    <i class="bi bi-cloud-upload me-1"></i>Upload Evidence
+  </a>
+</div>
+
 <!-- ── Statistics Row ─────────────────────────────────────────────────── -->
-<div class="row g-3 mt-1">
+<div class="row g-3">
   <div class="col-6 col-md-4 col-lg-2">
     <div class="stat-card">
       <div class="stat-icon bg-blue"><i class="bi bi-files"></i></div>
@@ -14,9 +25,16 @@
   </div>
   <div class="col-6 col-md-4 col-lg-2">
     <div class="stat-card">
-      <div class="stat-icon bg-indigo"><i class="bi bi-image"></i></div>
-      <div class="stat-value">{{ images }}</div>
-      <div class="stat-label">Images</div>
+      <div class="stat-icon bg-indigo"><i class="bi bi-search"></i></div>
+      <div class="stat-value">{{ total_analyses }}</div>
+      <div class="stat-label">Analyses</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="stat-card">
+      <div class="stat-icon bg-purple"><i class="bi bi-file-earmark-pdf-fill"></i></div>
+      <div class="stat-value">{{ total_reports }}</div>
+      <div class="stat-label">Reports</div>
     </div>
   </div>
   <div class="col-6 col-md-4 col-lg-2">
@@ -24,13 +42,6 @@
       <div class="stat-icon bg-teal"><i class="bi bi-music-note-beamed"></i></div>
       <div class="stat-value">{{ audios }}</div>
       <div class="stat-label">Audio Files</div>
-    </div>
-  </div>
-  <div class="col-6 col-md-4 col-lg-2">
-    <div class="stat-card">
-      <div class="stat-icon bg-purple"><i class="bi bi-camera-video-fill"></i></div>
-      <div class="stat-value">{{ videos }}</div>
-      <div class="stat-label">Videos</div>
     </div>
   </div>
   <div class="col-6 col-md-4 col-lg-2">

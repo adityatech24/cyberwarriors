@@ -4,6 +4,9 @@ EvidenceShield AI - SQLAlchemy Database Models
 import uuid
 from datetime import datetime, timezone
 
+from flask_login import UserMixin
+from werkzeug.security import generate_password_hash, check_password_hash
+
 from app.extensions import db
 
 
@@ -16,12 +19,81 @@ def _new_uuid():
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# User  – registered account
+# ──────────────────────────────────────────────────────────────────────────────
+class User(UserMixin, db.Model):
+    __tablename__ = "users"
+
+    id = db.Column(db.String(36), primary_key=True, default=_new_uuid)
+    name = db.Column(db.String(128), nullable=False)
+    email = db.Column(db.String(256), nullable=False, unique=True, index=True)
+    password_hash = db.Column(db.String(256), nullable=False)
+    role = db.Column(db.String(20), nullable=False, default="user")
+    # role values: "user" | "admin"
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_at = db.Column(db.DateTime(timezone=True), default=_utcnow)
+    last_login_at = db.Column(db.DateTime(timezone=True), nullable=True)
+
+    # Relationships
+    evidence_files = db.relationship(
+        "EvidenceFile", backref="owner", lazy="dynamic",
+        cascade="all, delete-orphan"
+    )
+    audit_logs = db.relationship(
+        "AuditLog", backref="actor", lazy=True,
+        cascade="all, delete-orphan"
+    )
+
+    def set_password(self, password: str):
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password: str) -> bool:
+        return check_password_hash(self.password_hash, password)
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == "admin"
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "email": self.email,
+            "role": self.role,
+            "is_active": self.is_active,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# AuditLog  – admin action log
+# ──────────────────────────────────────────────────────────────────────────────
+class AuditLog(db.Model):
+    __tablename__ = "audit_logs"
+
+    id = db.Column(db.String(36), primary_key=True, default=_new_uuid)
+    user_id = db.Column(
+        db.String(36), db.ForeignKey("users.id"), nullable=True
+    )
+    action = db.Column(db.String(256), nullable=False)
+    target_type = db.Column(db.String(64), nullable=True)   # "user" | "evidence" etc.
+    target_id = db.Column(db.String(36), nullable=True)
+    details = db.Column(db.Text, nullable=True)
+    ip_address = db.Column(db.String(45), nullable=True)
+    created_at = db.Column(db.DateTime(timezone=True), default=_utcnow)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # EvidenceFile  – one row per uploaded file
 # ──────────────────────────────────────────────────────────────────────────────
 class EvidenceFile(db.Model):
     __tablename__ = "evidence_files"
 
     id = db.Column(db.String(36), primary_key=True, default=_new_uuid)
+    # user_id is nullable to preserve existing rows uploaded before auth was added
+    user_id = db.Column(
+        db.String(36), db.ForeignKey("users.id"), nullable=True, index=True
+    )
     original_filename = db.Column(db.String(512), nullable=False)
     stored_filename = db.Column(db.String(512), nullable=False)
     file_path = db.Column(db.String(1024), nullable=False)

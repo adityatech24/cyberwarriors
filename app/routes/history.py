@@ -3,7 +3,8 @@ EvidenceShield AI - Analysis History Routes
 """
 import os
 
-from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
+from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app, abort
+from flask_login import login_required, current_user
 
 from app.extensions import db
 from app.models import EvidenceFile, AnalysisRecord, ForensicFinding, ForensicReport
@@ -11,7 +12,15 @@ from app.models import EvidenceFile, AnalysisRecord, ForensicFinding, ForensicRe
 bp = Blueprint("history", __name__, url_prefix="/history")
 
 
+def _get_owned_evidence(evidence_id: str) -> EvidenceFile:
+    ev = db.get_or_404(EvidenceFile, evidence_id)
+    if ev.user_id != current_user.id:
+        abort(404)
+    return ev
+
+
 @bp.route("/")
+@login_required
 def index():
     q = request.args.get("q", "").strip()
     media_filter = request.args.get("media", "").strip()
@@ -21,6 +30,7 @@ def index():
     query = (
         db.session.query(EvidenceFile, AnalysisRecord)
         .outerjoin(AnalysisRecord, EvidenceFile.id == AnalysisRecord.evidence_file_id)
+        .filter(EvidenceFile.user_id == current_user.id)
         .order_by(EvidenceFile.uploaded_at.desc())
     )
 
@@ -46,9 +56,10 @@ def index():
 
 
 @bp.route("/evidence/<evidence_id>/delete", methods=["POST"])
+@login_required
 def delete_evidence(evidence_id):
-    """Delete a single evidence item: its analysis record, findings, reports (DB + PDF), and optionally the original file."""
-    ev = EvidenceFile.query.get_or_404(evidence_id)
+    """Delete a single evidence item owned by the current user."""
+    ev = _get_owned_evidence(evidence_id)
     delete_file = request.form.get("delete_file") == "1"
     original_filename = ev.original_filename
     original_path = ev.file_path
@@ -88,8 +99,9 @@ def delete_evidence(evidence_id):
 
 
 @bp.route("/delete-selected", methods=["POST"])
+@login_required
 def delete_selected():
-    """Bulk-delete evidence items by ID list."""
+    """Bulk-delete evidence items by ID list — only items owned by current user."""
     ids = request.form.getlist("ids[]")
     delete_files = request.form.get("delete_files") == "1"
 
@@ -101,8 +113,11 @@ def delete_selected():
     errors = 0
     for evidence_id in ids:
         try:
-            ev = EvidenceFile.query.get(evidence_id)
+            ev = db.session.get(EvidenceFile, evidence_id)
             if not ev:
+                continue
+            # Enforce ownership
+            if ev.user_id != current_user.id:
                 continue
 
             # Collect PDF paths before deleting DB rows

@@ -79,6 +79,39 @@
     </div>
   </div>
 
+  <!-- ── Change Password ──────────────────────────────────────────────────── -->
+  <div class="col-12 col-lg-7">
+    <div class="card forensic-card">
+      <div class="card-header">
+        <i class="bi bi-key-fill me-2 text-cyan"></i>Change Password
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('settings.change_password') }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+          <div class="mb-3">
+            <label class="form-label" for="current_password">Current Password</label>
+            <input type="password" id="current_password" name="current_password"
+                   class="form-control" placeholder="Enter current password" required/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="new_password">New Password</label>
+            <input type="password" id="new_password" name="new_password"
+                   class="form-control" placeholder="Min. 8 characters" required/>
+          </div>
+          <div class="mb-4">
+            <label class="form-label" for="confirm_password">Confirm New Password</label>
+            <input type="password" id="confirm_password" name="confirm_password"
+                   class="form-control" placeholder="Re-enter new password" required/>
+          </div>
+          <button type="submit" class="btn btn-outline-cyan btn-sm">
+            <i class="bi bi-check2-circle me-1"></i>Update Password
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- ── About ────────────────────────────────────────────────────────────── -->
   <div class="col-12 col-lg-5">
     <div class="card forensic-card h-100">

@@ -40,7 +40,8 @@ EvidenceShield AI is a full-stack Flask web application providing:
 | Video | OpenCV, FFprobe (optional) |
 | PDF | ReportLab |
 | Frontend | Bootstrap 5, Chart.js, HTML5/CSS3/JS |
-| Security | Flask-WTF CSRF, Werkzeug secure filenames |
+| Auth | Flask-Login 0.6.3, Werkzeug password hashing |
+| Security | Flask-WTF CSRF, Werkzeug secure filenames, ownership enforcement |
 
 ---
 
@@ -110,11 +111,30 @@ Copy-Item .env.example .env
 
 Edit `.env` to set a strong `SECRET_KEY`.
 
-### Step 5 — Initialize the database
+### Step 5 — Initialize the database and apply migration
 
-The database is created automatically on first startup. No manual migration needed.
+If upgrading an existing installation run the migration script **once** to add the auth tables without losing existing data:
 
-### Step 6 — Start the application
+```powershell
+python migrate_db.py
+```
+
+A fresh install creates all tables automatically on first startup.
+
+### Step 6 — Create the first administrator account
+
+```powershell
+# Option A – standalone script (prompts for name, email, password)
+python create_admin.py
+
+# Option B – Flask CLI
+$env:FLASK_APP = "run.py"
+flask create-admin
+```
+
+Public registration always creates a regular **user** account. Admin access can only be granted through this step.
+
+### Step 7 — Start the application
 
 ```powershell
 python run.py
@@ -202,12 +222,18 @@ Without FFmpeg, OpenCV is used as a fallback for basic video metadata.
 
 ## Security Considerations
 
-- Uploaded files are stored outside the public static directory
+- **Authentication required** on every route and API endpoint
+- **Per-user data isolation** — users can only access their own evidence, analyses, reports, and downloads
+- **IDOR prevention** — guessing or changing a UUID never reveals another user's data (returns 404)
+- **No plain-text passwords** — Werkzeug `pbkdf2:sha256` hashing
+- **Role enforcement** — admin routes protected server-side; public registration always creates `role=user`
+- **Admin bootstrap** — first admin created via CLI command only; no public admin registration path
+- Uploaded files are stored outside the public static directory; served via auth-gated routes
 - Files are never executed or interpreted
 - All file paths use server-generated UUIDs
-- CSRF protection on all forms
+- CSRF protection on all forms (Flask-WTF)
 - SQLAlchemy parameterized queries prevent SQL injection
-- Security headers added to all responses
+- Security headers added to all responses (X-Frame-Options, X-Content-Type-Options, etc.)
 - Maximum file size enforced (500 MB default)
 
 ---

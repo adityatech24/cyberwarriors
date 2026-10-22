@@ -4,6 +4,7 @@ EvidenceShield AI - Video Forensics Routes
 import json
 import os
 from flask import Blueprint, render_template, abort, current_app, send_from_directory
+from flask_login import login_required, current_user
 
 from app.extensions import db
 from app.models import EvidenceFile, AnalysisRecord
@@ -13,9 +14,17 @@ from app.services.findings_engine import compute_overall_severity
 bp = Blueprint("video_forensics", __name__, url_prefix="/video")
 
 
+def _get_owned_evidence(file_id: str) -> EvidenceFile:
+    ev = db.get_or_404(EvidenceFile, file_id)
+    if ev.user_id != current_user.id:
+        abort(404)
+    return ev
+
+
 @bp.route("/analyze/<file_id>")
+@login_required
 def analyze(file_id):
-    ev = EvidenceFile.query.get_or_404(file_id)
+    ev = _get_owned_evidence(file_id)
     if ev.media_type != "video":
         abort(400, "Not a video file.")
 
@@ -69,9 +78,10 @@ def _run_analysis(ev, existing_record):
 
 
 @bp.route("/play/<file_id>")
+@login_required
 def serve_video(file_id):
-    """Serve video file for browser playback."""
-    ev = EvidenceFile.query.get_or_404(file_id)
+    """Serve video file for browser playback — ownership enforced."""
+    ev = _get_owned_evidence(file_id)
     return send_from_directory(
         os.path.dirname(ev.file_path),
         os.path.basename(ev.file_path),
@@ -79,8 +89,10 @@ def serve_video(file_id):
 
 
 @bp.route("/frame/<file_id>/<frame_name>")
+@login_required
 def serve_frame(file_id, frame_name):
-    """Serve an extracted video frame."""
+    """Serve an extracted video frame — ownership enforced."""
+    ev = _get_owned_evidence(file_id)
     upload_dir = current_app.config["UPLOAD_FOLDER"]
     frames_dir = os.path.join(upload_dir, "frames", file_id)
     # Sanitize frame_name
