@@ -4,6 +4,10 @@
 
 ---
 
+### This is the admin panel page:  https://evidenceshield-ai.onrender.com/admin/login
+
+##  This is the User Login/Register page: https://evidenceshield-ai.onrender.com/auth/login
+
 > **Disclaimer:** Automated forensic analysis provides technical indicators, not a definitive legal conclusion. Findings require appropriate verification by a qualified examiner.
 
 ---
