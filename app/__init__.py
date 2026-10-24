@@ -18,6 +18,15 @@ def create_app(config_object=None):
         config_object = get_config()
     app.config.from_object(config_object)
 
+    # ── Normalise ADMIN_REGISTRATION_KEY ─────────────────────────────────────
+    # Strip leading/trailing whitespace from the registration key so that
+    # accidental whitespace in the Render dashboard (trailing newline, space
+    # from copy-paste) does not silently cause every key comparison to fail.
+    # from_object() has already written the raw os.environ value into
+    # app.config; we normalise it in place here, before any request is served.
+    _raw_reg_key = app.config.get("ADMIN_REGISTRATION_KEY", "")
+    app.config["ADMIN_REGISTRATION_KEY"] = _raw_reg_key.strip()
+
     # ── Ensure required directories exist ─────────────────────────────────────
     for folder in [
         app.config["UPLOAD_FOLDER"],

@@ -13,6 +13,7 @@ Protected routes (admin_required):
   GET  /admin/audit-log                 — audit log
 """
 import functools
+import logging
 from datetime import datetime, timezone
 
 from flask import (
@@ -130,7 +131,10 @@ def admin_register():
         email    = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
         confirm  = request.form.get("confirm_password", "")
-        reg_key  = request.form.get("registration_key", "")
+        # Strip the submitted key so that copy-paste whitespace from a browser
+        # or password manager does not cause a byte-exact mismatch against the
+        # config value (which is itself stripped by create_app at startup).
+        reg_key  = request.form.get("registration_key", "").strip()
 
         errors = []
         if not name or len(name) < 2:
@@ -147,6 +151,19 @@ def admin_register():
 
         # Key check is the final gate — always performed, timing-safe via hmac.
         expected_key = current_app.config.get("ADMIN_REGISTRATION_KEY", "")
+
+        # Diagnostic logging — never logs the key value itself, only its
+        # presence/absence and length so operators can confirm the env var was
+        # loaded without exposing the secret.
+        _logger = logging.getLogger(__name__)
+        _logger.debug(
+            "admin_register key check: config key present=%s, config key length=%d, "
+            "submitted key present=%s",
+            bool(expected_key),
+            len(expected_key),
+            bool(reg_key),
+        )
+
         import hmac
         key_ok = (
             bool(expected_key)
@@ -156,6 +173,13 @@ def admin_register():
             )
         )
         if not key_ok:
+            _logger.warning(
+                "admin_register key rejection: config key present=%s, "
+                "submitted key present=%s, ip=%s",
+                bool(expected_key),
+                bool(reg_key),
+                request.remote_addr,
+            )
             errors.append("Invalid or missing registration key.")
 
         if errors:

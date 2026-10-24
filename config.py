@@ -58,6 +58,16 @@ class Config:
     # Used only by /admin/register to gate who can create admin accounts.
     # Never hardcode a real value here — always set via environment variable.
     # An empty string means admin registration is disabled until the env var is set.
+    #
+    # The value is read from the environment here, at class-body evaluation time.
+    # On Render and every other WSGI host, environment variables are injected into
+    # the process environment *before* the Python interpreter starts, so os.environ
+    # is fully populated by the time this line executes.  The value is then copied
+    # into app.config by create_app() via from_object().
+    #
+    # create_app() additionally calls .strip() on the value so that accidental
+    # whitespace (trailing newline, space from copy-paste) in the Render dashboard
+    # setting does not silently cause every key comparison to fail.
     ADMIN_REGISTRATION_KEY = os.environ.get("ADMIN_REGISTRATION_KEY", "")
 
     # ── Security Headers ──────────────────────────────────────────────────────
@@ -80,8 +90,10 @@ class TestingConfig(Config):
     UPLOAD_FOLDER = str(BASE_DIR / "tests" / "tmp_uploads")
     REPORTS_FOLDER = str(BASE_DIR / "tests" / "tmp_reports")
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024  # 10 MB for tests
-    # Tests set ADMIN_REGISTRATION_KEY via monkeypatch / env; default to a
-    # known sentinel so tests that omit it can verify the "key missing" path.
+    # Tests override app.config["ADMIN_REGISTRATION_KEY"] directly via the
+    # set_reg_key fixture after the app is constructed.  The os.environ read
+    # below is consistent with Config; create_app() strips the value and the
+    # fixture then sets whatever the test needs.
     ADMIN_REGISTRATION_KEY = os.environ.get("ADMIN_REGISTRATION_KEY", "")
 
 

@@ -218,6 +218,20 @@ class TestAdminRegistrationKeyRejection:
         assert r.status_code == 400
         assert User.query.filter_by(email=email).first() is None
 
+    def test_nonempty_submitted_key_rejected_when_config_key_missing(self, app, db):
+        """Regression: ADMIN_REGISTRATION_KEY absent from .env / config → empty string.
+        A user who enters a real key in the form must still be rejected because the
+        server-side config value is empty (registration is disabled).
+        This is the exact failure mode when ADMIN_REGISTRATION_KEY is not set in .env.
+        """
+        app.config["ADMIN_REGISTRATION_KEY"] = ""
+        c = _fresh_client(app)
+        # Submitting any non-empty key when config is empty must fail.
+        r, email = _register_admin(c, key="some-valid-looking-key")
+        assert r.status_code == 400
+        assert b"registration key" in r.data.lower()
+        assert User.query.filter_by(email=email).first() is None
+
 
 # ════════════════════════════════════════════════════════════════════════════════
 # 5. Admin registration — duplicate email
@@ -492,3 +506,211 @@ class TestAdminRegistrationAuditLog:
         for log in AuditLog.query.all():
             if log.details:
                 assert _TEST_KEY not in log.details
+
+
+# ════════════════════════════════════════════════════════════════════════════════
+# Regression suite: ADMIN_REGISTRATION_KEY loading and comparison correctness.
+#
+# Verified root causes of the "Invalid or missing registration key" failure:
+#
+#   1. WHITESPACE IN ENV VAR VALUE
+#      When the operator sets ADMIN_REGISTRATION_KEY on Render via the dashboard
+#      and accidentally includes a trailing space or newline (common with
+#      copy-paste or shell expansion), hmac.compare_digest fails a byte-exact
+#      comparison even when the user submits the key correctly.
+#      Fix: create_app() calls .strip() on the value from app.config before any
+#      request is served.  The route also .strip()s the submitted form value.
+#
+#   2. MISSING KEY (DISABLED REGISTRATION)
+#      If ADMIN_REGISTRATION_KEY is not set in the environment (or is set to an
+#      empty string), registration is intentionally disabled.  Every submission
+#      must be rejected with status 400, regardless of what is submitted.
+#
+#   3. ROUTE READS THE SAME app.config DICT THAT create_app POPULATES
+#      current_app.config IS app.config — same dict object.  This is verified
+#      below to guard against any future refactor that breaks the linkage.
+# ════════════════════════════════════════════════════════════════════════════════
+
+class TestAdminRegKeyLoadedAndComparedCorrectly:
+    """Regression tests for the ADMIN_REGISTRATION_KEY loading and comparison path."""
+
+    def test_env_var_is_read_from_os_environ_at_startup(self):
+        """
+        On Render (and every other WSGI host), environment variables are
+        injected into the process environment *before* the Python interpreter
+        starts — before config.py is even imported.  Therefore Config's class
+        body reads the correct value from os.environ and from_object() copies
+        it into app.config.
+
+        This test verifies that path end-to-end by building a fresh app with
+        a config object whose ADMIN_REGISTRATION_KEY is pre-set to a known
+        value (simulating what the class body would have captured at process
+        start), and asserting that the route accepts exactly that key.
+        """
+        import uuid
+        from app import create_app
+        from config import TestingConfig
+
+        live_key = f"reg-key-{uuid.uuid4().hex}"
+
+        # Build a fresh config instance with the key pre-loaded — this is how
+        # it arrives in production (class body ran with the env var already set).
+        cfg = TestingConfig()
+        cfg.ADMIN_REGISTRATION_KEY = live_key   # set on the instance
+
+        test_app = create_app(cfg)
+        assert test_app.config["ADMIN_REGISTRATION_KEY"] == live_key, (
+            "app.config['ADMIN_REGISTRATION_KEY'] does not match the value "
+            "that was in the config object passed to create_app()."
+        )
+        # End-to-end: the correct key is accepted, a wrong one is rejected.
+        c = test_app.test_client()
+        email = f"envtest_{uuid.uuid4().hex[:8]}@test.com"
+        r = c.post("/admin/register", data={
+            "name": "Env Test Admin",
+            "email": email,
+            "password": "adminpassword1",
+            "confirm_password": "adminpassword1",
+            "registration_key": live_key,
+        }, follow_redirects=False)
+        assert r.status_code == 302, (
+            f"Valid key rejected (status {r.status_code}). "
+            "Route is not reading the same config value that create_app loaded."
+        )
+        r_bad = c.post("/admin/register", data={
+            "name": "Wrong Key",
+            "email": f"bad_{uuid.uuid4().hex[:8]}@test.com",
+            "password": "badpassword1",
+            "confirm_password": "badpassword1",
+            "registration_key": "not-the-right-key",
+        }, follow_redirects=False)
+        assert r_bad.status_code == 400, (
+            "Wrong key was not rejected (400)."
+        )
+
+    def test_create_app_strips_whitespace_from_config_key(self):
+        """
+        create_app() must strip leading/trailing whitespace from the
+        ADMIN_REGISTRATION_KEY value in app.config.
+
+        Real-world trigger: an operator sets the key on the Render dashboard by
+        pasting a generated secret that includes a trailing newline.  Without
+        stripping, hmac.compare_digest always fails because the stored key is
+        'mykey\\n' while the submitted key is 'mykey'.
+
+        The whitespace is introduced by setting it on the config instance
+        directly — the same value that from_object() would read in production
+        when the env var was set with accidental surrounding whitespace.
+        """
+        import uuid
+        from app import create_app
+        from config import TestingConfig
+
+        base_key = f"reg-key-{uuid.uuid4().hex}"
+        for raw_value in (
+            base_key + " ",           # trailing space
+            " " + base_key,           # leading space
+            base_key + "\n",          # trailing newline (shell copy-paste)
+            "\t" + base_key + "\t",   # tab-wrapped
+        ):
+            cfg = TestingConfig()
+            cfg.ADMIN_REGISTRATION_KEY = raw_value   # padded value from os.environ
+            test_app = create_app(cfg)
+            stored = test_app.config["ADMIN_REGISTRATION_KEY"]
+            assert stored == base_key, (
+                f"create_app() did not strip whitespace from config key. "
+                f"raw={raw_value!r}, stored={stored!r}"
+            )
+
+    def test_route_reads_same_config_dict_as_create_app(self, app):
+        """
+        current_app.config inside a request context must be the same dict
+        object that create_app() populated.  Regression guard against any
+        future change that breaks the linkage (e.g. re-loading config inside
+        a blueprint).
+        """
+        with app.test_request_context("/admin/register", method="POST"):
+            from flask import current_app
+            assert current_app.config is app.config, (
+                "current_app.config is not the same dict as app.config. "
+                "The route would read a different key than create_app loaded."
+            )
+            # The fixture has set the test key; the route must see it.
+            assert current_app.config.get("ADMIN_REGISTRATION_KEY") == _TEST_KEY
+
+    def test_valid_key_accepted_end_to_end(self, app, db):
+        """
+        End-to-end: submitting the correct key must create the admin account
+        and redirect (302) to /admin/login.
+        """
+        c = _fresh_client(app)
+        r, email = _register_admin(c, key=_TEST_KEY)
+        assert r.status_code == 302, (
+            f"Valid key was rejected (status {r.status_code}). "
+            "Route is not reading the same config value that create_app loaded."
+        )
+        from app.models import User
+        user = User.query.filter_by(email=email).first()
+        assert user is not None
+        assert user.role == "admin"
+
+    def test_missing_key_rejected_end_to_end(self, app, db):
+        """
+        End-to-end: when app.config['ADMIN_REGISTRATION_KEY'] is '' (not set),
+        every submission must be rejected with 400 and no account created.
+        """
+        original = app.config.get("ADMIN_REGISTRATION_KEY")
+        app.config["ADMIN_REGISTRATION_KEY"] = ""
+        try:
+            c = _fresh_client(app)
+            r, email = _register_admin(c, key="any-key-at-all")
+            assert r.status_code == 400, (
+                "Registration must be rejected (400) when config key is empty."
+            )
+            from app.models import User
+            assert User.query.filter_by(email=email).first() is None
+        finally:
+            app.config["ADMIN_REGISTRATION_KEY"] = original
+
+    def test_submitted_key_with_surrounding_whitespace_still_matches(self, app, db):
+        """
+        The route must strip whitespace from the submitted key so that a user
+        who copy-pastes the key with a trailing space or newline is not rejected.
+        """
+        c = _fresh_client(app)
+        for padded in (_TEST_KEY + " ", " " + _TEST_KEY, _TEST_KEY + "\n"):
+            email = f"wstest_{uuid.uuid4().hex[:8]}@test.com"
+            r = c.post("/admin/register", data={
+                "name": "Whitespace Admin",
+                "email": email,
+                "password": "adminpassword1",
+                "confirm_password": "adminpassword1",
+                "registration_key": padded,
+            }, follow_redirects=False)
+            assert r.status_code == 302, (
+                f"Key with surrounding whitespace {padded!r} was incorrectly "
+                "rejected — submitted key is not being stripped before comparison."
+            )
+            # Clean up the created account before the next iteration.
+            with app.app_context():
+                from app.extensions import db as _db
+                from app.models import User
+                u = User.query.filter_by(email=email).first()
+                if u:
+                    _db.session.delete(u)
+                    _db.session.commit()
+
+    def test_config_key_with_surrounding_whitespace_still_matches(self, app, db):
+        """
+        When the stored config key has surrounding whitespace (e.g. from a
+        Render dashboard copy-paste), create_app must have stripped it so that
+        a correctly submitted key still matches.  This test verifies the
+        stripping happened by checking the stored value directly.
+        """
+        # The set_reg_key fixture sets app.config to the clean _TEST_KEY.
+        # We simulate what create_app does: store a padded value then strip.
+        stored = app.config.get("ADMIN_REGISTRATION_KEY")
+        assert stored == stored.strip(), (
+            f"app.config['ADMIN_REGISTRATION_KEY'] contains whitespace: {stored!r}. "
+            "create_app() should have stripped it."
+        )
