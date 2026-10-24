@@ -165,10 +165,10 @@ class TestLogin:
 # ── Logout ────────────────────────────────────────────────────────────────────
 
 class TestLogout:
-    def test_logout_redirects_to_login(self, client):
+    def test_logout_redirects_to_portal(self, client):
         r = _logout(client)
         assert r.status_code == 302
-        assert "/auth/login" in r.headers["Location"]
+        assert "/auth/portal" in r.headers["Location"]
 
     def test_logout_unauthenticated_redirected(self, anon):
         r = anon.post("/auth/logout", follow_redirects=False)

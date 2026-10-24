@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign In – EvidenceShield AI</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet"/>
+  <style>
+    /* ── Portal page layout ─────────────────────────────────────────────── */
+    body { background: var(--bg-primary); }
+
+    .portal-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .portal-card {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    /* ── Brand header ───────────────────────────────────────────────────── */
+    .portal-brand {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .portal-brand .brand-icon {
+      font-size: 3rem;
+      color: var(--cyan);
+      line-height: 1;
+    }
+
+    .portal-brand h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      margin: 0.5rem 0 0.25rem;
+      color: var(--es-text-strong);
+    }
+
+    .portal-brand p {
+      font-size: 0.83rem;
+      color: var(--es-text-muted);
+      margin: 0;
+    }
+
+    /* ── Tab selector pills ─────────────────────────────────────────────── */
+    .portal-tab-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .portal-tab-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      padding: 0.7rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-secondary);
+      color: var(--es-text-secondary);
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: center;
+    }
+
+    .portal-tab-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--bg-card);
+    }
+
+    .portal-tab-btn.active-user {
+      border-color: var(--cyan);
+      background: rgba(0, 212, 255, 0.10);
+      color: var(--cyan);
+    }
+
+    .portal-tab-btn.active-admin {
+      border-color: #ef9a9a;
+      background: rgba(220, 53, 69, 0.10);
+      color: #ef9a9a;
+    }
+
+    .portal-tab-btn i {
+      font-size: 1.1rem;
+    }
+
+    /* ── Login panel containers ─────────────────────────────────────────── */
+    .portal-panel {
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 2rem 1.75rem;
+    }
+
+    .portal-panel.panel-user {
+      border: 1px solid var(--border-color);
+    }
+
+    .portal-panel.panel-admin {
+      border: 1px solid rgba(220, 53, 69, 0.35);
+    }
+
+    /* ── Panel heading ──────────────────────────────────────────────────── */
+    .panel-heading {
+      margin-bottom: 1.5rem;
+    }
+
+    .panel-heading h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin: 0 0 0.2rem;
+    }
+
+    .panel-heading p {
+      font-size: 0.8rem;
+      color: var(--es-text-muted);
+      margin: 0;
+    }
+
+    .panel-heading .panel-icon {
+      font-size: 1.5rem;
+      margin-right: 0.6rem;
+    }
+
+    /* ── Form fields ────────────────────────────────────────────────────── */
+    .form-control {
+      background: var(--bg-secondary) !important;
+      border-color: var(--border-color) !important;
+      color: var(--es-text-primary) !important;
+    }
+
+    .form-control:focus {
+      border-color: var(--cyan) !important;
+      box-shadow: 0 0 0 0.2rem rgba(0,212,255,0.15) !important;
+    }
+
+    .panel-admin .form-control:focus {
+      border-color: #ef9a9a !important;
+      box-shadow: 0 0 0 0.2rem rgba(220,53,69,0.15) !important;
+    }
+
+    /* ── Submit button variants ─────────────────────────────────────────── */
+    .btn-portal-user {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      color: #000;
+      font-weight: 600;
+    }
+
+    .btn-portal-user:hover {
+      background: #00b8d9;
+      border-color: #00b8d9;
+      color: #000;
+    }
+
+    .btn-portal-admin {
+      background: #dc3545;
+      border-color: #dc3545;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .btn-portal-admin:hover {
+      background: #bb2d3b;
+      border-color: #bb2d3b;
+      color: #fff;
+    }
+
+    /* ── Footer links ───────────────────────────────────────────────────── */
+    .portal-footer {
+      text-align: center;
+      margin-top: 1.25rem;
+      font-size: 0.82rem;
+      color: var(--es-text-muted);
+    }
+
+    /* ── Security notice ────────────────────────────────────────────────── */
+    .security-notice {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 0.65rem 0.85rem;
+      margin-top: 0.85rem;
+      font-size: 0.76rem;
+      color: var(--es-text-muted);
+    }
+
+    .security-notice i { flex-shrink: 0; margin-top: 2px; }
+
+    /* ── Responsive ─────────────────────────────────────────────────────── */
+    @media (max-width: 480px) {
+      .portal-panel { padding: 1.5rem 1.25rem; }
+      .portal-tab-btn { font-size: 0.82rem; padding: 0.6rem 0.5rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="portal-wrapper">
+  <div class="portal-card">
+
+    <!-- Brand -->
+    <div class="portal-brand">
+      <div class="brand-icon"><i class="bi bi-shield-lock-fill"></i></div>
+      <h1>EvidenceShield<span style="color:var(--cyan)">AI</span></h1>
+      <p>Digital Evidence Authenticity Platform</p>
+    </div>
+
+    <!-- Flash messages (e.g. after a logout redirect) -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }} alert-dismissible fade show py-2 mb-3" role="alert">
+            <i class="bi bi-exclamation-circle me-2"></i>{{ msg }}
+            <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- Tab selector -->
+    <div class="portal-tab-bar" role="tablist">
+      <button type="button" id="tabUser"
+              class="portal-tab-btn {{ 'active-user' if active_tab != 'admin' else '' }}"
+              onclick="switchTab('user')" aria-selected="{{ 'true' if active_tab != 'admin' else 'false' }}">
+        <i class="bi bi-person-fill"></i> User Login
+      </button>
+      <button type="button" id="tabAdmin"
+              class="portal-tab-btn {{ 'active-admin' if active_tab == 'admin' else '' }}"
+              onclick="switchTab('admin')" aria-selected="{{ 'true' if active_tab == 'admin' else 'false' }}">
+        <i class="bi bi-shield-lock-fill"></i> Admin Login
+      </button>
+    </div>
+
+    <!-- ── User Login Panel ──────────────────────────────────────────── -->
+    <div id="panelUser" class="portal-panel panel-user"
+         style="{{ 'display:none' if active_tab == 'admin' else '' }}">
+
+      <div class="panel-heading d-flex align-items-start">
+        <i class="bi bi-person-circle panel-icon text-cyan"></i>
+        <div>
+          <h2 style="color:var(--es-text-strong)">Analyst Sign In</h2>
+          <p>Enter your credentials to access the forensics platform.</p>
+        </div>
+      </div>
+
+      <form method="POST" action="{{ url_for('auth.login') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+        <div class="mb-3">
+          <label class="form-label" for="user_email">Email Address</label>
+          <div class="input-group">
+            <span class="input-group-text" style="background:var(--bg-secondary);border-color:var(--border-color)">
+              <i class="bi bi-envelope text-muted"></i>
+            </span>
+            <input type="email" id="user_email" name="email" class="form-control"
+                   placeholder="analyst@example.com" value="{{ user_email }}" required autofocus/>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="user_password">Password</label>
+          <div class="input-group">
+            <span class="input-group-text" style="background:var(--bg-secondary);border-color:var(--border-color)">
+              <i class="bi bi-lock text-muted"></i>
+            </span>
+            <input type="password" id="user_password" name="password" class="form-control"
+                   placeholder="••••••••" required/>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="user_remember" name="remember">
+            <label class="form-check-label text-muted" for="user_remember" style="font-size:0.83rem">Remember me</label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-portal-user w-100">
+          <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+        </button>
+      </form>
+
+      <div class="portal-footer">
+        Don't have an account?
+        <a href="{{ url_for('auth.register') }}" class="text-cyan fw-semibold">Create account</a>
+      </div>
+    </div><!-- /panelUser -->
+
+    <!-- ── Admin Login Panel ─────────────────────────────────────────── -->
+    <div id="panelAdmin" class="portal-panel panel-admin"
+         style="{{ '' if active_tab == 'admin' else 'display:none' }}">
+
+      <div class="panel-heading d-flex align-items-start">
+        <i class="bi bi-shield-lock-fill panel-icon" style="color:#ef9a9a"></i>
+        <div>
+          <h2 style="color:var(--es-text-strong)">Administrator Sign In</h2>
+          <p>Restricted access — admin credentials required.</p>
+        </div>
+      </div>
+
+      <form method="POST" action="{{ url_for('admin.admin_login') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+        <div class="mb-3">
+          <label class="form-label" for="admin_email">Admin Email</label>
+          <div class="input-group">
+            <span class="input-group-text" style="background:var(--bg-secondary);border-color:var(--border-color)">
+              <i class="bi bi-envelope text-muted"></i>
+            </span>
+            <input type="email" id="admin_email" name="email" class="form-control"
+                   placeholder="admin@example.com" value="{{ admin_email }}" required/>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label" for="admin_password">Password</label>
+          <div class="input-group">
+            <span class="input-group-text" style="background:var(--bg-secondary);border-color:var(--border-color)">
+              <i class="bi bi-lock text-muted"></i>
+            </span>
+            <input type="password" id="admin_password" name="password" class="form-control"
+                   placeholder="••••••••" required/>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-portal-admin w-100">
+          <i class="bi bi-shield-check me-2"></i>Sign In as Admin
+        </button>
+      </form>
+
+      <div class="security-notice">
+        <i class="bi bi-lock-fill" style="color:#ef9a9a"></i>
+        <span>Non-admin accounts will be refused. All access attempts are logged and audited.</span>
+      </div>
+
+      <div class="portal-footer">
+        <a href="{{ url_for('admin.admin_register') }}" style="color:#ef9a9a" class="fw-semibold">
+          <i class="bi bi-person-plus me-1"></i>Register admin account
+        </a>
+      </div>
+    </div><!-- /panelAdmin -->
+
+  </div><!-- /portal-card -->
+</div><!-- /portal-wrapper -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  function switchTab(tab) {
+    var isUser = (tab === 'user');
+    document.getElementById('panelUser').style.display  = isUser ? '' : 'none';
+    document.getElementById('panelAdmin').style.display = isUser ? 'none' : '';
+    document.getElementById('tabUser').className  = 'portal-tab-btn' + (isUser ? ' active-user'  : '');
+    document.getElementById('tabAdmin').className = 'portal-tab-btn' + (isUser ? '' : ' active-admin');
+    document.getElementById('tabUser').setAttribute('aria-selected',  isUser ? 'true' : 'false');
+    document.getElementById('tabAdmin').setAttribute('aria-selected', isUser ? 'false' : 'true');
+    if (isUser) {
+      document.getElementById('user_email').focus();
+    } else {
+      document.getElementById('admin_email').focus();
+    }
+  }
+</script>
+</body>
+</html>

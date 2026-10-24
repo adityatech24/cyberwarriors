@@ -96,12 +96,13 @@ class TestCheck1AdminAccessControl:
         assert r.status_code == 403
 
     def test_anonymous_redirected_from_admin(self, app):
-        """Unauthenticated requests are redirected to login, not given 403."""
+        """Unauthenticated requests are redirected to login portal, not given 403."""
         _clear_g(app)
         c = app.test_client()
         r = c.get("/admin/", follow_redirects=False)
         assert r.status_code == 302
-        assert "/auth/login" in r.headers["Location"]
+        # Flask-Login redirects unauthenticated users to login_view (auth.portal)
+        assert "/auth/portal" in r.headers["Location"]
 
 
 # ── Check 2: IDOR — User B cannot fetch User A's objects ────────────────────

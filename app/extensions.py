@@ -10,7 +10,7 @@ from flask_limiter.util import get_remote_address
 db = SQLAlchemy()
 csrf = CSRFProtect()
 login_manager = LoginManager()
-login_manager.login_view = "auth.login"
+login_manager.login_view = "auth.portal"
 login_manager.login_message = "Please log in to access this page."
 login_manager.login_message_category = "warning"
 

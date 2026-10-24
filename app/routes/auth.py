@@ -1,6 +1,6 @@
 """
 EvidenceShield AI - Authentication Routes
-Register, Login, Logout
+Register, Login, Logout, Portal
 """
 from datetime import datetime, timezone
 
@@ -86,6 +86,36 @@ def register():
     return render_template("auth/register.html", name="", email="")
 
 
+# ── Unified Login Portal ───────────────────────────────────────────────────────
+@bp.route("/portal", methods=["GET"])
+@limiter.limit("60 per minute; 10 per second")
+def portal():
+    """Single entry-point showing both User and Admin login forms.
+
+    Query parameters:
+      tab=admin  – open the portal with the Admin panel pre-selected
+      tab=user   – open with the User panel pre-selected (default)
+
+    The individual login POST actions (/auth/login and /admin/login) stay
+    unchanged; this page just presents both forms in one place.
+    """
+    if current_user.is_authenticated:
+        if current_user.is_admin:
+            return redirect(url_for("admin.dashboard"))
+        return redirect(url_for("dashboard.index"))
+
+    active_tab = request.args.get("tab", "user")
+    if active_tab not in ("user", "admin"):
+        active_tab = "user"
+
+    return render_template(
+        "auth/portal.html",
+        active_tab=active_tab,
+        user_email="",
+        admin_email="",
+    )
+
+
 # ── Login ──────────────────────────────────────────────────────────────────────
 @bp.route("/login", methods=["GET", "POST"])
 @limiter.limit("20 per minute; 5 per second")
@@ -141,4 +171,4 @@ def logout():
     _log("user_logout", "user", current_user.id, f"User logged out: {current_user.email}")
     logout_user()
     flash("You have been logged out.", "info")
-    return redirect(url_for("auth.login"))
+    return redirect(url_for("auth.portal"))

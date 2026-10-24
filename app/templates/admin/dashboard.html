@@ -2,60 +2,314 @@
 {% block title %}Admin Dashboard – EvidenceShield AI{% endblock %}
 {% block page_title %}<i class="bi bi-shield-lock-fill text-danger me-2"></i>Admin Dashboard{% endblock %}
 
+{% block head %}
+<style>
+  /* ── Admin dashboard extras ───────────────────────────────────────────── */
+  .admin-welcome {
+    background: linear-gradient(135deg, #161b2e 0%, #1a0a0a 100%);
+    border: 1px solid rgba(220,53,69,0.30);
+    border-radius: 10px;
+    padding: 1.1rem 1.4rem;
+    margin-bottom: 0;
+  }
+
+  .admin-welcome .aw-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--es-text-strong);
+  }
+
+  .admin-welcome .aw-sub {
+    font-size: 0.78rem;
+    color: var(--es-text-muted);
+    margin-top: 1px;
+  }
+
+  .admin-welcome .aw-badge {
+    font-size: 0.72rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 20px;
+    border: 1px solid rgba(220,53,69,0.5);
+    background: rgba(220,53,69,0.12);
+    color: #ef9a9a;
+    white-space: nowrap;
+  }
+
+  /* ── Stat cards (admin variant) ─────────────────────────────────────── */
+  .admin-stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.18s, transform 0.12s;
+  }
+
+  .admin-stat-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .admin-stat-card.asc-red   { border-left: 3px solid #ef9a9a; }
+  .admin-stat-card.asc-teal  { border-left: 3px solid #4db6ac; }
+  .admin-stat-card.asc-blue  { border-left: 3px solid #5094f5; }
+  .admin-stat-card.asc-indigo{ border-left: 3px solid #8c9eff; }
+  .admin-stat-card.asc-purple{ border-left: 3px solid #ce93d8; }
+  .admin-stat-card.asc-orange{ border-left: 3px solid #ffb74d; }
+
+  .asc-label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--es-text-muted);
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+
+  .asc-value {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--es-text-strong);
+  }
+
+  .asc-icon {
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.9rem;
+    opacity: 0.12;
+  }
+
+  .asc-footer {
+    font-size: 0.7rem;
+    color: var(--es-text-muted);
+    margin-top: 0.3rem;
+  }
+
+  /* ── Action cards ───────────────────────────────────────────────────── */
+  .action-tile {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    text-decoration: none;
+    color: var(--es-text-primary);
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .action-tile:hover {
+    border-color: var(--cyan);
+    background: var(--bg-dark-card);
+    color: var(--cyan);
+    text-decoration: none;
+  }
+
+  .action-tile.at-danger:hover {
+    border-color: #ef9a9a;
+    color: #ef9a9a;
+  }
+
+  .action-tile .at-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+  }
+
+  .action-tile .at-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .action-tile .at-sub {
+    font-size: 0.72rem;
+    color: var(--es-text-muted);
+    margin-top: 1px;
+  }
+
+  /* ── Audit log action chips ─────────────────────────────────────────── */
+  .action-chip {
+    display: inline-block;
+    padding: 0.18rem 0.55rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .chip-login    { background: rgba(56,189,248,0.18); color: #38bdf8; }
+  .chip-logout   { background: rgba(148,163,184,0.15); color: #94a3b8; }
+  .chip-register { background: rgba(96,165,250,0.18); color: #60a5fa; }
+  .chip-activate { background: rgba(74,222,128,0.18); color: #4ade80; }
+  .chip-deactivate{ background: rgba(248,113,113,0.18); color: #f87171; }
+  .chip-delete   { background: rgba(248,113,113,0.18); color: #f87171; }
+  .chip-default  { background: rgba(148,163,184,0.12); color: #94a3b8; }
+
+  /* ── Role pill ──────────────────────────────────────────────────────── */
+  .role-admin { background: rgba(220,53,69,0.20); color: #ef9a9a; border: 1px solid rgba(220,53,69,0.35); }
+  .role-user  { background: rgba(148,163,184,0.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.25); }
+  .role-pill {
+    display: inline-block;
+    padding: 0.15rem 0.55rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+
+  /* ── System health bar ──────────────────────────────────────────────── */
+  .health-bar {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 0.85rem 1.2rem;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1.2rem;
+  }
+
+  .health-item {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.78rem;
+    color: var(--es-text-muted);
+  }
+
+  .health-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .health-item .hv { color: var(--es-text-primary); font-weight: 600; margin-left: 2px; }
+</style>
+{% endblock %}
+
 {% block content %}
-<!-- Stats Row -->
-<div class="row g-3 mt-1">
-  <div class="col-6 col-md-4 col-lg-2">
-    <div class="stat-card" style="border-color:rgba(220,53,69,0.4)">
-      <div class="stat-icon" style="background:rgba(220,53,69,0.2);color:#ef9a9a"><i class="bi bi-people-fill"></i></div>
-      <div class="stat-value">{{ total_users }}</div>
-      <div class="stat-label">Total Users</div>
+
+{# ── Welcome Banner ──────────────────────────────────────────────────────── #}
+<div class="admin-welcome d-flex align-items-center justify-content-between flex-wrap gap-2 mt-1 mb-3">
+  <div>
+    <div class="aw-title">
+      <i class="bi bi-shield-lock-fill me-2" style="color:#ef9a9a"></i>
+      Welcome, {{ current_user.name }}
+    </div>
+    <div class="aw-sub">Administrator · EvidenceShield AI Control Panel</div>
+  </div>
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    <span class="aw-badge"><i class="bi bi-circle-fill me-1" style="font-size:0.5rem;color:#4ade80"></i>System Online</span>
+    <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-outline-danger" style="font-size:0.78rem">
+      <i class="bi bi-people me-1"></i>Manage Users
+    </a>
+    <a href="{{ url_for('admin.audit_log') }}" class="btn btn-sm btn-outline-secondary" style="font-size:0.78rem">
+      <i class="bi bi-journal-text me-1"></i>Audit Log
+    </a>
+  </div>
+</div>
+
+{# ── System Health Strip ──────────────────────────────────────────────────── #}
+<div class="health-bar mb-3">
+  <div class="health-item">
+    <span class="health-dot" style="background:#4ade80"></span>
+    Database <span class="hv">Operational</span>
+  </div>
+  <div class="health-item">
+    <span class="health-dot" style="background:#4ade80"></span>
+    Auth Service <span class="hv">Active</span>
+  </div>
+  <div class="health-item">
+    <i class="bi bi-people-fill" style="color:#ef9a9a"></i>
+    Registered Users <span class="hv">{{ total_users }}</span>
+  </div>
+  <div class="health-item">
+    <i class="bi bi-person-check-fill" style="color:#4ade80"></i>
+    Active <span class="hv">{{ active_users }}</span>
+  </div>
+  <div class="health-item">
+    <i class="bi bi-person-slash" style="color:#ffb74d"></i>
+    Inactive <span class="hv">{{ total_users - active_users }}</span>
+  </div>
+  <div class="health-item">
+    <i class="bi bi-files" style="color:#5094f5"></i>
+    Evidence Files <span class="hv">{{ total_evidence }}</span>
+  </div>
+</div>
+
+{# ── Stats Row ────────────────────────────────────────────────────────────── #}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="admin-stat-card asc-red">
+      <div class="asc-label">Total Users</div>
+      <div class="asc-value">{{ total_users }}</div>
+      <div class="asc-footer">All registered accounts</div>
+      <i class="bi bi-people-fill asc-icon" style="color:#ef9a9a"></i>
     </div>
   </div>
-  <div class="col-6 col-md-4 col-lg-2">
-    <div class="stat-card">
-      <div class="stat-icon bg-teal"><i class="bi bi-person-check-fill"></i></div>
-      <div class="stat-value">{{ active_users }}</div>
-      <div class="stat-label">Active Users</div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="admin-stat-card asc-teal">
+      <div class="asc-label">Active Users</div>
+      <div class="asc-value">{{ active_users }}</div>
+      <div class="asc-footer">{{ ((active_users / total_users * 100)|round(0)|int if total_users > 0 else 0) }}% of total</div>
+      <i class="bi bi-person-check-fill asc-icon" style="color:#4db6ac"></i>
     </div>
   </div>
-  <div class="col-6 col-md-4 col-lg-2">
-    <div class="stat-card">
-      <div class="stat-icon bg-blue"><i class="bi bi-files"></i></div>
-      <div class="stat-value">{{ total_evidence }}</div>
-      <div class="stat-label">Evidence Files</div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="admin-stat-card asc-blue">
+      <div class="asc-label">Evidence Files</div>
+      <div class="asc-value">{{ total_evidence }}</div>
+      <div class="asc-footer">Across all users</div>
+      <i class="bi bi-files asc-icon" style="color:#5094f5"></i>
     </div>
   </div>
-  <div class="col-6 col-md-4 col-lg-2">
-    <div class="stat-card">
-      <div class="stat-icon bg-indigo"><i class="bi bi-search"></i></div>
-      <div class="stat-value">{{ total_analyses }}</div>
-      <div class="stat-label">Analyses</div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="admin-stat-card asc-indigo">
+      <div class="asc-label">Analyses Run</div>
+      <div class="asc-value">{{ total_analyses }}</div>
+      <div class="asc-footer">Total forensic scans</div>
+      <i class="bi bi-search asc-icon" style="color:#8c9eff"></i>
     </div>
   </div>
-  <div class="col-6 col-md-4 col-lg-2">
-    <div class="stat-card">
-      <div class="stat-icon bg-purple"><i class="bi bi-file-earmark-pdf-fill"></i></div>
-      <div class="stat-value">{{ total_reports }}</div>
-      <div class="stat-label">Reports</div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="admin-stat-card asc-purple">
+      <div class="asc-label">Reports</div>
+      <div class="asc-value">{{ total_reports }}</div>
+      <div class="asc-footer">Generated PDF reports</div>
+      <i class="bi bi-file-earmark-pdf-fill asc-icon" style="color:#ce93d8"></i>
     </div>
   </div>
-  <div class="col-6 col-md-4 col-lg-2">
-    <div class="stat-card">
-      <div class="stat-icon bg-orange"><i class="bi bi-journal-text"></i></div>
-      <div class="stat-value">{{ total_users - active_users }}</div>
-      <div class="stat-label">Inactive</div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="admin-stat-card asc-orange">
+      <div class="asc-label">Inactive</div>
+      <div class="asc-value">{{ total_users - active_users }}</div>
+      <div class="asc-footer">Deactivated accounts</div>
+      <i class="bi bi-slash-circle asc-icon" style="color:#ffb74d"></i>
     </div>
   </div>
 </div>
 
-<!-- Recent Users & Audit Log -->
-<div class="row g-3 mt-1">
-  <div class="col-lg-6">
-    <div class="card forensic-card">
+{# ── Main Content: Recent Users + Audit Log ───────────────────────────────── #}
+<div class="row g-3 mb-3">
+
+  {# Recent Users #}
+  <div class="col-xl-7">
+    <div class="card forensic-card h-100">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-people-fill text-cyan me-2"></i>Recent Users</span>
-        <a href="{{ url_for('admin.users') }}" class="btn btn-xs btn-outline-cyan">View All</a>
+        <span><i class="bi bi-people-fill me-2" style="color:#ef9a9a"></i>Recent Users</span>
+        <a href="{{ url_for('admin.users') }}" class="btn btn-xs btn-outline-secondary">
+          <i class="bi bi-arrow-right me-1"></i>View All
+        </a>
       </div>
       <div class="card-body p-0">
         {% if recent_users %}
@@ -68,35 +322,51 @@
                 <th>Role</th>
                 <th>Status</th>
                 <th>Joined</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
               {% for u in recent_users %}
               <tr>
-                <td>{{ u.name }}</td>
-                <td class="text-muted">{{ u.email }}</td>
-                <td>
+                <td class="fw-semibold">
                   {% if u.role == 'admin' %}
-                    <span class="badge bg-danger">Admin</span>
+                    <i class="bi bi-shield-fill me-1" style="color:#ef9a9a;font-size:0.7rem"></i>
                   {% else %}
-                    <span class="badge bg-secondary">User</span>
+                    <i class="bi bi-person me-1" style="color:#94a3b8;font-size:0.7rem"></i>
                   {% endif %}
+                  {{ u.name }}
+                </td>
+                <td style="color:var(--es-text-secondary);font-size:0.8rem">{{ u.email }}</td>
+                <td>
+                  <span class="role-pill {% if u.role == 'admin' %}role-admin{% else %}role-user{% endif %}">
+                    {{ u.role|capitalize }}
+                  </span>
                 </td>
                 <td>
                   {% if u.is_active %}
-                    <span class="badge bg-success">Active</span>
+                    <span class="badge bg-success" style="font-size:0.68rem"><i class="bi bi-check-circle me-1"></i>Active</span>
                   {% else %}
-                    <span class="badge bg-dark border border-secondary">Inactive</span>
+                    <span class="badge" style="font-size:0.68rem;background:rgba(220,53,69,0.2);color:#f87171;border:1px solid rgba(220,53,69,0.3)">
+                      <i class="bi bi-slash-circle me-1"></i>Inactive
+                    </span>
                   {% endif %}
                 </td>
-                <td><small class="text-muted">{{ u.created_at.strftime('%Y-%m-%d') if u.created_at else 'N/A' }}</small></td>
+                <td style="font-size:0.75rem;color:var(--es-text-muted)">
+                  {{ u.created_at.strftime('%Y-%m-%d') if u.created_at else '—' }}
+                </td>
+                <td>
+                  <a href="{{ url_for('admin.user_detail', user_id=u.id) }}"
+                     class="btn btn-xs btn-outline-secondary" title="View user detail">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                </td>
               </tr>
               {% endfor %}
             </tbody>
           </table>
         </div>
         {% else %}
-        <div class="empty-state p-4">
+        <div class="empty-state p-4 text-center">
           <i class="bi bi-people fs-2"></i>
           <p class="mt-2 small">No registered users yet.</p>
         </div>
@@ -105,11 +375,14 @@
     </div>
   </div>
 
-  <div class="col-lg-6">
-    <div class="card forensic-card">
+  {# Recent Audit Log #}
+  <div class="col-xl-5">
+    <div class="card forensic-card h-100">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-journal-text text-cyan me-2"></i>Recent Audit Log</span>
-        <a href="{{ url_for('admin.audit_log') }}" class="btn btn-xs btn-outline-cyan">View All</a>
+        <span><i class="bi bi-journal-text me-2 text-cyan"></i>Recent Audit Log</span>
+        <a href="{{ url_for('admin.audit_log') }}" class="btn btn-xs btn-outline-secondary">
+          <i class="bi bi-arrow-right me-1"></i>View All
+        </a>
       </div>
       <div class="card-body p-0">
         {% if recent_logs %}
@@ -118,6 +391,7 @@
             <thead>
               <tr>
                 <th>Action</th>
+                <th>Actor</th>
                 <th>IP</th>
                 <th>Time</th>
               </tr>
@@ -126,27 +400,40 @@
               {% for log in recent_logs %}
               <tr>
                 <td>
-                  <span class="badge
-                    {% if 'login' in log.action %}bg-info
-                    {% elif 'deactivat' in log.action %}bg-danger
-                    {% elif 'activat' in log.action %}bg-success
-                    {% elif 'register' in log.action %}bg-primary
-                    {% else %}bg-secondary{% endif %}">
-                    {{ log.action }}
-                  </span>
-                  {% if log.actor %}
-                  <small class="text-muted ms-1">{{ log.actor.email }}</small>
+                  {# Determine chip class from action keyword #}
+                  {% if 'login' in log.action and 'denied' not in log.action %}
+                    {% set chip = 'chip-login' %}
+                  {% elif 'logout' in log.action %}
+                    {% set chip = 'chip-logout' %}
+                  {% elif 'register' in log.action %}
+                    {% set chip = 'chip-register' %}
+                  {% elif 'deactivat' in log.action or 'denied' in log.action %}
+                    {% set chip = 'chip-deactivate' %}
+                  {% elif 'activat' in log.action %}
+                    {% set chip = 'chip-activate' %}
+                  {% elif 'delete' in log.action %}
+                    {% set chip = 'chip-delete' %}
+                  {% else %}
+                    {% set chip = 'chip-default' %}
                   {% endif %}
+                  <span class="action-chip {{ chip }}">{{ log.action }}</span>
                 </td>
-                <td><small class="text-muted">{{ log.ip_address or '—' }}</small></td>
-                <td><small class="text-muted">{{ log.created_at.strftime('%m-%d %H:%M') if log.created_at else '' }}</small></td>
+                <td style="font-size:0.75rem;color:var(--es-text-muted);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                  {% if log.actor %}{{ log.actor.email }}{% else %}—{% endif %}
+                </td>
+                <td style="font-size:0.75rem;color:var(--es-text-muted);white-space:nowrap">
+                  {{ log.ip_address or '—' }}
+                </td>
+                <td style="font-size:0.75rem;color:var(--es-text-muted);white-space:nowrap">
+                  {{ log.created_at.strftime('%m-%d %H:%M') if log.created_at else '—' }}
+                </td>
               </tr>
               {% endfor %}
             </tbody>
           </table>
         </div>
         {% else %}
-        <div class="empty-state p-4">
+        <div class="empty-state p-4 text-center">
           <i class="bi bi-journal fs-2"></i>
           <p class="mt-2 small">No audit log entries yet.</p>
         </div>
@@ -154,32 +441,73 @@
       </div>
     </div>
   </div>
+
 </div>
 
-<!-- Quick Nav -->
-<div class="row g-3 mt-1">
-  <div class="col-12">
-    <div class="card forensic-card">
-      <div class="card-header"><i class="bi bi-lightning-charge-fill text-cyan me-2"></i>Admin Actions</div>
-      <div class="card-body d-flex gap-2 flex-wrap">
-        <a href="{{ url_for('admin.users') }}" class="btn btn-outline-cyan btn-sm">
-          <i class="bi bi-people me-1"></i>Manage Users
+{# ── Admin Actions ────────────────────────────────────────────────────────── #}
+<div class="card forensic-card mb-3">
+  <div class="card-header">
+    <i class="bi bi-lightning-charge-fill text-cyan me-2"></i>Admin Actions
+  </div>
+  <div class="card-body">
+    <div class="row g-2">
+      <div class="col-6 col-md-3">
+        <a href="{{ url_for('admin.users') }}" class="action-tile">
+          <div class="at-icon" style="background:rgba(220,53,69,0.15)">
+            <i class="bi bi-people-fill" style="color:#ef9a9a"></i>
+          </div>
+          <div>
+            <div class="at-title">Manage Users</div>
+            <div class="at-sub">View, search &amp; toggle accounts</div>
+          </div>
         </a>
-        <a href="{{ url_for('admin.audit_log') }}" class="btn btn-outline-secondary btn-sm">
-          <i class="bi bi-journal-text me-1"></i>Full Audit Log
+      </div>
+      <div class="col-6 col-md-3">
+        <a href="{{ url_for('admin.audit_log') }}" class="action-tile">
+          <div class="at-icon" style="background:rgba(0,212,255,0.12)">
+            <i class="bi bi-journal-text" style="color:var(--cyan)"></i>
+          </div>
+          <div>
+            <div class="at-title">Full Audit Log</div>
+            <div class="at-sub">All system events &amp; actions</div>
+          </div>
         </a>
-        <a href="{{ url_for('dashboard.index') }}" class="btn btn-outline-secondary btn-sm">
-          <i class="bi bi-grid-1x2 me-1"></i>My Dashboard
+      </div>
+      <div class="col-6 col-md-3">
+        <a href="{{ url_for('dashboard.index') }}" class="action-tile">
+          <div class="at-icon" style="background:rgba(140,158,255,0.15)">
+            <i class="bi bi-grid-1x2-fill" style="color:#8c9eff"></i>
+          </div>
+          <div>
+            <div class="at-title">My Dashboard</div>
+            <div class="at-sub">Switch to analyst view</div>
+          </div>
+        </a>
+      </div>
+      <div class="col-6 col-md-3">
+        <a href="{{ url_for('admin.admin_register') }}" class="action-tile at-danger">
+          <div class="at-icon" style="background:rgba(220,53,69,0.12)">
+            <i class="bi bi-person-plus-fill" style="color:#ef9a9a"></i>
+          </div>
+          <div>
+            <div class="at-title">Register Admin</div>
+            <div class="at-sub">Create new admin account</div>
+          </div>
         </a>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Admin Notice -->
-<div class="alert alert-warning mt-3 py-2" style="font-size:0.82rem">
-  <i class="bi bi-shield-exclamation me-2"></i>
-  <strong>Admin access notice:</strong> This panel provides system oversight only. Accessing individual user evidence
-  files requires explicit authorized administrative workflow. Never share admin credentials.
+{# ── Security Notice ───────────────────────────────────────────────────────── #}
+<div class="d-flex align-items-start gap-3 p-3 mb-1"
+     style="background:rgba(220,53,69,0.06);border:1px solid rgba(220,53,69,0.22);border-radius:8px;font-size:0.8rem">
+  <i class="bi bi-shield-exclamation flex-shrink-0 mt-1" style="color:#ef9a9a;font-size:1.05rem"></i>
+  <div style="color:var(--es-text-secondary)">
+    <strong style="color:var(--es-text-primary)">Admin access notice:</strong>
+    This panel provides system oversight only. Accessing individual user evidence files requires explicit
+    authorized administrative workflow. Never share admin credentials.
+  </div>
 </div>
+
 {% endblock %}
